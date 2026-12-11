@@ -25,6 +25,11 @@ const eslintConfig = defineConfig([
     files: ["src/lib/config.ts", "**/*.test.{ts,tsx}"],
     rules: { "acs/api-base-from-config": "off" },
   },
+  // permissions.ts is the one place that spells out the wildcard rules.
+  {
+    files: ["src/lib/permissions.ts"],
+    rules: { "acs/permission-check-via-grants": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

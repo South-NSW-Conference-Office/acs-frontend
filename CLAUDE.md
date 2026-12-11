@@ -40,6 +40,7 @@ on every PR.
 | Only `src/lib/config.ts` reads the API base URL | `acs/api-base-from-config` |
 | A failed response's error is read with `readErrorMessage` (`src/lib/errorMessage.ts`) | `acs/error-body-parsed-safely` |
 | A page calls `useSearchParams()` only inside `<Suspense>` | `acs/search-params-in-suspense` |
+| Permission checks go through `grants()` / `hasFullAccess()` in `src/lib/permissions.ts`, which match the API | `acs/permission-check-via-grants`, `src/lib/permissions.test.ts` |
 | The types check | `npm run typecheck` |
 | Test files are never gitignored | `node lint/checks.mjs tests-tracked` |
 | A deploy never cancels a running deploy | `node lint/checks.mjs deploy-never-cancels` |
