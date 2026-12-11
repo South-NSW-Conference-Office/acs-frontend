@@ -64,8 +64,8 @@ shrinks. When you fix a suppressed hit, run `npx eslint . --prune-suppressions` 
 goes down; until you do, `npm run lint` fails with "There are suppressions left that do not
 occur anymore". Never add to the file to make a new hit pass. Fix the code.
 
-Left as of 60e216b: 31 `acs/api-base-from-config` hits in 21 files, which open PR #10
-removes. `acs/error-body-parsed-safely` has none left.
+None left. PR #10 removed the 31 `acs/api-base-from-config` hits, and
+`acs/error-body-parsed-safely` had none.
 
 `next build` lints through ESLint's API, which ignores this file, so the build skips lint
 (`eslint.ignoreDuringBuilds` in `next.config.ts`). `npm run lint` is the lint gate.
