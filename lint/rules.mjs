@@ -122,10 +122,61 @@ export const searchParamsInSuspense = {
   },
 };
 
+// The panel had seven copies of "does this permission list allow X?" and they
+// disagreed: some counted 'all' as everything, only two knew that
+// '<resource>.manage' covers the other verbs. Every copy re-spells the wildcard
+// test, so that is what this flags. src/lib/permissions.ts is the one owner.
+const FULL_ACCESS = "*";
+const WILDCARDS = new Set([FULL_ACCESS, "all"]);
+
+const literalString = (node) => {
+  if (node?.type === "Literal" && typeof node.value === "string") return node.value;
+  if (node?.type === "TemplateLiteral") return node.quasis.map((q) => q.value.cooked).join("${}");
+  return null;
+};
+
+const isWildcard = (node) => {
+  if (node?.type === "BinaryExpression" && node.operator === "+") return isWildcard(node.right);
+  const text = literalString(node);
+  return text !== null && (WILDCARDS.has(text) || text.endsWith(".*"));
+};
+
+export const permissionCheckViaGrants = {
+  meta: {
+    type: "problem",
+    docs: doc("f7b11f9, pending (claude/one-permission-check)", "Permission checks go through grants() in src/lib/permissions.ts."),
+    messages: {
+      copy:
+        "This re-implements the permission check. Use grants(permissions, 'resource.action') or hasFullAccess(permissions) from '@/lib/permissions', which match the API's checkPermission ('all', '<resource>.manage' and scoped grants included).",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee.type === "ChainExpression" ? node.callee.expression : node.callee;
+        if (callee.type !== "MemberExpression") return;
+        const name = propertyName(callee);
+        if ((name === "includes" || name === "indexOf") && isWildcard(node.arguments[0])) {
+          context.report({ node, messageId: "copy" });
+        }
+      },
+      BinaryExpression(node) {
+        if (!["==", "===", "!=", "!=="].includes(node.operator)) return;
+        // 'all' alone is too common in filters (status !== 'all'); '*' is not.
+        if ([node.left, node.right].some((side) => literalString(side) === FULL_ACCESS)) {
+          context.report({ node, messageId: "copy" });
+        }
+      },
+    };
+  },
+};
+
 const rules = {
   "api-base-from-config": apiBaseFromConfig,
   "error-body-parsed-safely": errorBodyParsedSafely,
   "search-params-in-suspense": searchParamsInSuspense,
+  "permission-check-via-grants": permissionCheckViaGrants,
 };
 
 export const plugin = { meta: { name: "eslint-plugin-acs", version: "1.0.0" }, rules };

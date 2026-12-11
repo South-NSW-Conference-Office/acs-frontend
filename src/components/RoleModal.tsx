@@ -6,6 +6,7 @@ import { rbacService } from '@/lib/rbac';
 import { useToast } from '@/contexts/ToastContext';
 import { Role } from '@/types/rbac';
 import { useAuth } from '@/contexts/HierarchicalPermissionContext';
+import { grants, hasFullAccess } from '@/lib/permissions';
 import SystemRoleConfirmationModal from './SystemRoleConfirmationModal';
 
 interface RoleModalProps {
@@ -151,23 +152,9 @@ export default function RoleModal({
     setPendingSubmit(null);
   };
 
-  const hasWildcardPermission = () => {
-    return formData.permissions.includes('*') || formData.permissions.includes('all');
-  };
+  const hasWildcardPermission = () => hasFullAccess(formData.permissions);
 
-  const hasFormPermission = (permission: string) => {
-    // Check for wildcard
-    if (hasWildcardPermission()) return true;
-    
-    // Check exact match
-    if (formData.permissions.includes(permission)) return true;
-    
-    // Check resource wildcard (e.g., 'users.*' matches 'users.create')
-    const [resource] = permission.split('.');
-    if (formData.permissions.includes(`${resource}.*`)) return true;
-    
-    return false;
-  };
+  const hasFormPermission = (permission: string) => grants(formData.permissions, permission);
 
   const togglePermission = (permission: string) => {
     setFormData(prev => ({
