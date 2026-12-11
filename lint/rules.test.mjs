@@ -151,3 +151,98 @@ tester.run("permission-check-via-grants", plugin.rules["permission-check-via-gra
     { code: "const ok = perms.includes(resource + '.*') || perms.includes(`users.*`);", errors: [{ messageId: "copy" }, { messageId: "copy" }] },
   ],
 });
+
+tester.run("permission-key-via-parser", plugin.rules["permission-key-via-parser"], {
+  valid: [
+    "import { parsePermissionKey } from '@/lib/permissions'; const parsed = parsePermissionKey(permission.key);",
+    // A JWT is split on dots too; it is not a permission.
+    "const tokenParts = token.split('.');",
+    "const parts = permission.key.split(':');",
+    "const [host] = window.location.hostname.split('.');",
+  ],
+  invalid: [
+    // src/components/PermissionSwitch.tsx and PermissionCategory.tsx before the fix:
+    // 'manage_service_types' has no dot, so the action was undefined and .charAt threw.
+    { code: "const [, action] = key.split('.');", errors: [{ messageId: "split" }] },
+    { code: "const [resource, ] = permission.key.split('.');", errors: [{ messageId: "split" }] },
+    { code: "const [, actionWithScope] = permission.key.split('.');", errors: [{ messageId: "split" }] },
+    { code: "const [r] = String(granted).split('.');", errors: [{ messageId: "split" }] },
+    { code: "const parts = rolePermission?.split('.');", errors: [{ messageId: "split" }] },
+  ],
+});
+
+tester.run("refusal-message-shown", plugin.rules["refusal-message-shown"], {
+  valid: [
+    // src/lib/rbac.ts after fix/admin-refusal-messages.
+    `async function updateRole(response: Response) {
+       if (!response.ok) {
+         throw new Error(await readErrorMessage(response, 'Failed to update role'));
+       }
+       return response.json();
+     }`,
+    // A 404 that is an empty list, not a refusal.
+    `async function getRoles(response: Response) {
+       if (!response.ok) {
+         if (response.status === 404) return [];
+         throw new Error(await readErrorMessage(response, 'Failed to fetch roles'));
+       }
+     }`,
+    // Not a failed reply.
+    "function check(name: string) { if (!name) throw new Error('Name is required'); }",
+    "async function f(response: Response) { if (!response.ok) { const fail = () => { throw new Error('later'); }; fail(); } }",
+  ],
+  invalid: [
+    // src/lib/rbac.ts updateRole before fix/admin-refusal-messages.
+    {
+      code: `async function updateRole(response: Response) {
+               if (!response.ok) {
+                 throw new Error('Failed to update role');
+               }
+               return response.json();
+             }`,
+      errors: [{ messageId: "fixed" }],
+    },
+    // src/lib/rbac.ts getUserById before: a fixed text per status.
+    {
+      code: `async function getUser(response: Response) {
+               if (!response.ok) {
+                 if (response.status === 403) {
+                   throw new Error('You do not have permission to access this user');
+                 }
+                 throw new Error(\`Failed to fetch user: \${response.statusText}\`);
+               }
+             }`,
+      errors: [{ messageId: "fixed" }, { messageId: "fixed" }],
+    },
+    // src/app/settings/role-limits/page.tsx before.
+    {
+      code: "async function f(response: Response) { if (!response.ok) throw new Error('Failed to fetch role limits'); }",
+      errors: [{ messageId: "fixed" }],
+    },
+  ],
+});
+
+tester.run("fetch-reply-checked", plugin.rules["fetch-reply-checked"], {
+  valid: [
+    // src/components/UserModal.tsx after fix/admin-refusal-messages.
+    `async function giveRole(url: string) {
+       const assigned = await fetch(url, { method: 'POST' });
+       if (!assigned.ok) throw new Error(await readErrorMessage(assigned, 'Failed to give a role'));
+     }`,
+    "async function f(url: string) { return fetch(url); }",
+    "async function f(url: string) { const response = await fetch(url); return response.ok; }",
+  ],
+  invalid: [
+    // src/components/UserModal.tsx before: POST/DELETE /api/users/:id/roles, reply dropped.
+    {
+      code: `async function giveRole(url: string) {
+               await fetch(url, { method: 'POST' });
+             }`,
+      errors: [{ messageId: "dropped" }],
+    },
+    {
+      code: "function f(url: string) { fetch(url, { method: 'DELETE' }); }",
+      errors: [{ messageId: "dropped" }],
+    },
+  ],
+});

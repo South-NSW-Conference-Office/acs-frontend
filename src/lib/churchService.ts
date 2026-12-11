@@ -9,9 +9,8 @@ import {
   UpdateChurchData,
   ChurchListParams,
 } from '../types/hierarchy';
+import { API_BASE_URL } from './config';
 import { readErrorMessage } from './errorMessage';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export class ChurchService {
   private static getAuthHeaders() {

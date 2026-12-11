@@ -1,7 +1,8 @@
 import { AuthService } from './auth';
 import { ServiceScheduling } from '@/types/scheduling';
+import { API_BASE_URL as API_ORIGIN } from './config';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL + '/api';
+const API_BASE_URL = `${API_ORIGIN}/api`;
 
 export interface Service {
   _id: string;
@@ -31,7 +32,8 @@ export interface Service {
   primaryImage?: {
     url: string;
     alt: string;
-    /** Vertical crop centre, 0-100% from the top. Absent on older records — treat as 50. */
+    /** Crop centre, 0-100%: X from the left, Y from the top. Absent on older records — treat as 50. */
+    focalX?: number;
     focalY?: number;
   };
   availability?: 'always_open' | 'set_times' | 'set_events' | null;
@@ -303,7 +305,7 @@ class ServiceManagementService {
     const token = AuthService.getToken();
     
     // Ensure we have a valid base URL
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = API_ORIGIN;
     const uploadUrl = `${baseUrl}/api/services/${serviceId}/banner`;
 
     const response = await fetch(uploadUrl, {
@@ -328,7 +330,7 @@ class ServiceManagementService {
     const token = AuthService.getToken();
     
     // Use the admin endpoint which we know exists and has media file support
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = API_ORIGIN;
     const uploadUrl = `${baseUrl}/api/admin/services/${serviceId}/banner`;
 
     const response = await fetch(uploadUrl, {
@@ -358,9 +360,12 @@ class ServiceManagementService {
   // Its own endpoint rather than the generic service update, which assigns
   // primaryImage wholesale — sending a focal point through that would blank the
   // image's url, key and alt along with it.
-  async updateServiceBannerFocus(serviceId: string, focalY: number) {
+  async updateServiceBannerFocus(
+    serviceId: string,
+    focal: { focalX?: number; focalY?: number }
+  ) {
     const token = AuthService.getToken();
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000';
+    const baseUrl = API_ORIGIN;
 
     const response = await fetch(
       `${baseUrl}/api/admin/services/${serviceId}/primary-image/focus`,
@@ -370,7 +375,7 @@ class ServiceManagementService {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ focalY }),
+        body: JSON.stringify(focal),
       }
     );
 

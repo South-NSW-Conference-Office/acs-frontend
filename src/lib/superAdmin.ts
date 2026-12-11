@@ -1,7 +1,6 @@
 import { AuthService } from './auth';
+import { API_BASE_URL } from './config';
 import { readErrorMessage } from './errorMessage';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 interface SuperAdminUser {
   id: string;

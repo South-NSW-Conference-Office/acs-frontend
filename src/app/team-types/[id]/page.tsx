@@ -6,11 +6,14 @@ import AdminLayout from '@/components/AdminLayout';
 import { toast } from '@/components/ui/use-toast';
 import { teamTypeService, TeamType, CreateTeamTypeData } from '@/lib/teamTypes';
 import { CreateTeamTypeModal } from '@/components/teamTypes/CreateTeamTypeModal';
+import { usePermissions } from '@/contexts/HierarchicalPermissionContext';
 
 export default function TeamTypeDetailPage() {
    const params = useParams();
    const router = useRouter();
    const teamTypeId = params?.id as string;
+   // Only a super admin may edit a team type (acs-backend routes/teamTypes.js).
+   const isSuperAdmin = usePermissions().hasPermission('*');
 
    const [teamType, setTeamType] = useState<TeamType | null>(null);
    const [loading, setLoading] = useState(true);
@@ -173,9 +176,11 @@ export default function TeamTypeDetailPage() {
                   </div>
 
                   <div className="lx-hero-actions">
-                     <button onClick={() => setEditOpen(true)} className="lx-btn lx-btn--compact">
-                        Amend Record
-                     </button>
+                     {isSuperAdmin && (
+                        <button onClick={() => setEditOpen(true)} className="lx-btn lx-btn--compact">
+                           Amend Record
+                        </button>
+                     )}
                      <button
                         onClick={() => router.push(`/teams?teamType=${teamType._id}`)}
                         className="lx-btn lx-btn--ghost lx-btn--compact"

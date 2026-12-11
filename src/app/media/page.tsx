@@ -18,6 +18,7 @@ import {
   ChevronRightIcon,
   CheckIcon,
 } from '@heroicons/react/24/outline';
+import { API_BASE_URL } from '@/lib/config';
 
 export default function MediaPage() {
   const [files, setFiles] = useState<MediaFile[]>([]);
@@ -32,7 +33,10 @@ export default function MediaPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalFiles, setTotalFiles] = useState(0);
   const [isAdminView, setIsAdminView] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  // Grid by default: picking the right photo is a visual job, and the list shows
+  // filenames like `1791183386444-f0c0eb57c082c138.jpeg`, which tell you nothing.
+  // The toggle beside Select All still switches to the list.
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [previewFile, setPreviewFile] = useState<MediaFile | null>(null);
   const [editingFile, setEditingFile] = useState<MediaFile | null>(null);
   const [editForm, setEditForm] = useState({ alt: '', caption: '', tags: '' });
@@ -180,7 +184,7 @@ export default function MediaPage() {
         formData.append('type', 'gallery');
         formData.append('category', 'general');
 
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/media/upload`, {
+        const response = await fetch(`${API_BASE_URL}/api/media/upload`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${localStorage.getItem('token')}`,

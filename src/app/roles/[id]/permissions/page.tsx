@@ -64,7 +64,7 @@ export default function RolePermissionsPage() {
       
     } catch (error) {
       console.error('Error fetching role data:', error);
-      toast.error('Failed to load role', 'Unable to fetch role details');
+      toast.error('Failed to load role', error instanceof Error ? error.message : 'Unable to fetch role details');
       router.push('/roles');
     } finally {
       setLoading(false);
@@ -203,7 +203,7 @@ export default function RolePermissionsPage() {
       
       toast.error(
         'Failed to update permission',
-        `Could not ${action.slice(0, -2)} ${permission}`
+        error instanceof Error ? error.message : `Could not ${action.slice(0, -2)} ${permission}`
       );
     } finally {
       setSavingPermissions(prev => {
@@ -261,7 +261,7 @@ export default function RolePermissionsPage() {
       
       toast.error(
         'Failed to update permissions',
-        `Could not ${enable ? 'enable' : 'disable'} ${category} permissions`
+        error instanceof Error ? error.message : `Could not ${enable ? 'enable' : 'disable'} ${category} permissions`
       );
     } finally {
       setSavingPermissions(prev => {
@@ -288,7 +288,7 @@ export default function RolePermissionsPage() {
       
     } catch (error) {
       console.error('Error resetting role to defaults:', error);
-      toast.error('Failed to reset role', 'An unexpected error occurred');
+      toast.error('Failed to reset role', error instanceof Error ? error.message : 'An unexpected error occurred');
     } finally {
       setResetting(false);
     }

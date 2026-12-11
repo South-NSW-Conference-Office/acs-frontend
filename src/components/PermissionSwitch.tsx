@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Switch } from '@/components/ui/switch';
+import { parsePermissionKey } from '@/lib/permissions';
 
 interface PermissionSwitchProps {
   permission: {
@@ -75,9 +76,13 @@ export function PermissionSwitch({
     return false;
   };
 
-  const formatActionName = (key: string): string => {
-    const [, action] = key.split('.');
-    
+  const parsed = parsePermissionKey(permission.key);
+
+  const formatActionName = (): string => {
+    // A named permission such as 'manage_service_types' has no action to name.
+    if (parsed.kind === 'named') return permission.label;
+    const { action } = parsed;
+
     const actionNames: Record<string, string> = {
       'create': 'Create',
       'read': 'View/Read',
@@ -104,11 +109,8 @@ export function PermissionSwitch({
       return permission.description;
     }
     
-    const [resource, ] = permission.key.split('.');
-    const actionName = formatActionName(permission.key).toLowerCase();
-    const resourceName = resource.replace('_', ' ');
-    
-    return `${actionName} ${resourceName}`;
+    if (parsed.kind === 'named') return permission.label;
+    return `${formatActionName().toLowerCase()} ${parsed.resource.replace('_', ' ')}`;
   };
 
   const scopeDescription = getScopeDescription();
@@ -125,7 +127,7 @@ export function PermissionSwitch({
           <div className="flex-1">
             <div className="flex items-center space-x-2">
               <h4 className="text-sm font-medium text-gray-900">
-                {formatActionName(permission.key)}
+                {formatActionName()}
               </h4>
               
               {scope && (

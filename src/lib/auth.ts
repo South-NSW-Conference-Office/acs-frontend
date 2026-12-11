@@ -1,6 +1,5 @@
+import { API_BASE_URL } from './config';
 import { grants } from './permissions';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 interface LoginCredentials {
   email: string;
