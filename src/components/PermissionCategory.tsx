@@ -3,6 +3,7 @@
 import React from 'react';
 import { PermissionSwitch } from './PermissionSwitch';
 import { Switch } from '@/components/ui/switch';
+import { parsePermissionKey } from '@/lib/permissions';
 
 interface Permission {
   key: string;
@@ -53,11 +54,11 @@ export function PermissionCategory({
 
   // Group permissions by action type
   const groupedPermissions = permissions.reduce((groups, permission) => {
-    const [, actionWithScope] = permission.key.split('.');
-    const [action, scope] = actionWithScope?.includes(':') 
-      ? actionWithScope.split(':') 
-      : [actionWithScope, null];
-    
+    const parsed = parsePermissionKey(permission.key);
+    // A named permission has no action, so it sits in a group of its own.
+    const action = parsed.kind === 'action' ? parsed.action : parsed.name;
+    const scope = parsed.kind === 'action' ? parsed.scope : null;
+
     if (!groups[action]) {
       groups[action] = [];
     }

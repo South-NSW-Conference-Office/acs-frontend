@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { determineRoleCategory, grants, hasFullAccess } from './permissions';
+import { determineRoleCategory, grants, hasFullAccess, parsePermissionKey } from './permissions';
 import { MENU_ITEMS } from '@/config/menuConfig';
 import type { MenuContext } from '@/types/menu';
 
@@ -48,5 +48,17 @@ describe('determineRoleCategory', () => {
   it('calls a level-0 union admin a union admin, not a super admin', () => {
     expect(determineRoleCategory(['conferences.update'], 0, 'union_admin', null)).toBe('union_admin');
     expect(determineRoleCategory(['all'], 0, null, null)).toBe('super_admin');
+  });
+});
+
+describe('parsePermissionKey', () => {
+  it('reads resource, action and scope', () => {
+    expect(parsePermissionKey('services.read')).toEqual({ kind: 'action', resource: 'services', action: 'read', scope: null });
+    expect(parsePermissionKey('services.manage:own')).toEqual({ kind: 'action', resource: 'services', action: 'manage', scope: 'own' });
+  });
+
+  it('keeps a name with no dot whole instead of inventing an action', () => {
+    // The API sends 'manage_service_types' as is; splitting it crashed the role page.
+    expect(parsePermissionKey('manage_service_types')).toEqual({ kind: 'named', name: 'manage_service_types' });
   });
 });
