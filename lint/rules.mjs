@@ -49,7 +49,7 @@ const isNotOk = (test) =>
 export const errorBodyParsedSafely = {
   meta: {
     type: "problem",
-    docs: doc("4feb4ed", "A failed response's error message is read with readErrorMessage from src/lib/errorMessage.ts."),
+    docs: doc("4feb4ed, 60e216b", "A failed response's error message is read with readErrorMessage from src/lib/errorMessage.ts."),
     messages: {
       unsafe:
         "This runs when the request failed, and an error body can be HTML or empty (401/403/413/502), so .json() throws \"Unexpected token <\" and hides the real error. Use `throw new Error(await readErrorMessage(response, 'Failed to ...'))` from '@/lib/errorMessage'; it reads the API's message and falls back to your text plus the status.",
