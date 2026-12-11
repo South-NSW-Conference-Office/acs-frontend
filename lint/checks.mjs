@@ -54,7 +54,8 @@ function findCancellingDeploys(repoRoot) {
 }
 
 const RUNNER_WORKFLOWS = ["guards.yml", "test.yml"];
-const NAMES_RUNNER = /self-hosted|vars\.CI_RUNNER/;
+// Deploy workflows may run on their own self-hosted runners; only the CI runner (PR code) is limited.
+const NAMES_RUNNER = /vars\.CI_RUNNER|morpheus-ci/;
 const RUNNER_FORBIDDEN = [
   [/secrets\.(?!GITHUB_TOKEN\b)\w+/, "uses a secret"],
   [/^\s*environment:/m, "uses a deploy environment"],
@@ -69,7 +70,7 @@ function findUnsafeRunnerWorkflows(repoRoot) {
     const file = `.github/workflows/${name}`;
     if (!RUNNER_WORKFLOWS.includes(name)) {
       const hit = text.match(NAMES_RUNNER);
-      if (hit) problems.push(`${file} names the self-hosted runner (${hit[0]})`);
+      if (hit) problems.push(`${file} names the CI runner (${hit[0]})`);
       continue;
     }
     for (const [pattern, problem] of RUNNER_FORBIDDEN) {

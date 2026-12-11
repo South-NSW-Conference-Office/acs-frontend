@@ -100,7 +100,7 @@ describe("ci-runner-safe", () => {
   it("fails when another workflow names the runner", () => {
     const root = makeRepo({ ".github/workflows/red-alert.yml": "runs-on: ${{ fromJSON(vars.CI_RUNNER) }}\n" });
     assert.deepEqual(runCheck("ci-runner-safe", root), [
-      ".github/workflows/red-alert.yml names the self-hosted runner (vars.CI_RUNNER)",
+      ".github/workflows/red-alert.yml names the CI runner (vars.CI_RUNNER)",
     ]);
   });
 });
