@@ -1,0 +1,72 @@
+# Unit tests (`npm test`) and the production build (`npm run build`). This does not
+# deploy. The `CI tests` job at the end is the one to make a required check: a PR
+# cannot merge until it is green.
+#
+# It runs on every PR into staging or main, after every push to staging or main (a
+# merge), and by hand (Run workflow), so `CI tests` always reports.
+# Draft PRs skip the tests: push to a draft as often as you like, then mark it ready
+# (`gh pr ready`) and they run once. On a draft `CI tests` fails with "Not tested yet",
+# never passes: marking the PR ready reuses the same commit, and a green left over
+# from the draft would let it merge before its tests ran. Guards still run on drafts.
+# A failed run after a merge opens a "<branch> is red" issue (red-alert.yml).
+# Where jobs run: the repository variable CI_RUNNER, as in guards.yml. PR code runs
+# there, so this file never uses secrets or deploys (lint/checks.mjs ci-runner-safe).
+# The build gets a placeholder API address. It only has to compile.
+name: CI tests
+
+on:
+  pull_request:
+    branches: [staging, main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [staging, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a PR replaces that PR's old run. A run after a merge always finishes.
+concurrency:
+  group: test-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+jobs:
+  tests:
+    name: CI tests (unit tests and build)
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          # GitHub's cache never downloads on morpheus (it stalls for 10 minutes).
+          cache: ${{ !vars.CI_RUNNER && 'npm' || '' }}
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://api.example.invalid
+          NEXT_TELEMETRY_DISABLED: 1
+
+  ci:
+    name: CI tests
+    if: always()
+    needs: tests
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    steps:
+      - env:
+          DRAFT: ${{ github.event.pull_request.draft }}
+          RESULT: ${{ needs.tests.result }}
+        run: |
+          if [ "$DRAFT" = "true" ]; then
+            echo "::error::Not tested yet: mark the PR ready (gh pr ready) and the tests run once."
+            exit 1
+          fi
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::Unit tests and build ended as $RESULT. Open the 'CI tests (unit tests and build)' job."
+            exit 1
+          fi
+          echo "Unit tests and build passed."
