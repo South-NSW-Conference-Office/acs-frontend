@@ -1,0 +1,63 @@
+# Bug rules: every fixed bug becomes a lint rule
+
+Each rule here stops a bug we already shipped and fixed. `npm run guards` runs them all,
+and the Guards check runs the same command on every PR.
+
+**Fixing a bug? Add its rule in the same PR.** See "Adding a rule" below.
+
+## How it fits together
+
+| Piece | What it does |
+|---|---|
+| `lint/rules.mjs` | The ESLint rules (plugin `acs`). Plain JS, no installs. `ruleConfig` turns every rule on as an error. |
+| `lint/rules.test.mjs` | Each rule's before-fix code must fail and its after-fix code must pass (`npm run test:guards`). |
+| `lint/checks.mjs` | Checks ESLint can't express, one table (`CHECKS`). `npm run check` runs them all, `node lint/checks.mjs <name>` runs one. |
+| `lint/checks.test.mjs` | Each check fails on a temp folder that has its bug and passes on one without it. |
+| `eslint.config.mjs` | Turns the rules on, and turns a rule off for the one file allowed to do the thing it stops. |
+| `eslint-suppressions.json` | Hits that already existed when a rule landed. They are allowed; any new hit fails. |
+
+## The register
+
+| Rule | Bug it stops | Fix commit(s) |
+|---|---|---|
+| `api-base-from-config` | With `NEXT_PUBLIC_API_BASE_URL` unset, every request went to `/undefined/api/...` and login failed with "Login failed (404)". A second fallback pointed at port 5001 while the backend listens on 5000. Flags `process.env.NEXT_PUBLIC_API_BASE_URL` anywhere but `src/lib/config.ts` (and tests); import `API_BASE_URL` from `@/lib/config`. | 4feb4ed (port), cc930ae (PR #10, call sites) |
+| `error-body-parsed-safely` | A 401, 403, 413 or 502 with an HTML or empty body made `response.json()` throw, so people saw "Unexpected token <" instead of the real error. Flags `.json()` with no `.catch` inside `if (!response.ok) { ... }`; use `await response.json().catch(() => null)`. | 4feb4ed |
+| `search-params-in-suspense` | The build failed on /teams with "useSearchParams() should be wrapped in a suspense boundary". Flags `useSearchParams()` called in the default export of a `src/app/**/page.tsx`; move it into a child component wrapped in `<Suspense>`. | 69ec86f |
+
+## Regression tests instead
+
+Bugs no static rule can catch, with the test that covers them.
+
+| Bug | Test | Fix commit |
+|---|---|---|
+| None yet. | | |
+
+## Adding a rule (do this with every bug fix)
+
+1. Write the rule in `lint/rules.mjs`. Put the fix commit in `docs.url` and name the right
+   helper or fix in the message.
+2. Add it to the `rules` map at the bottom of that file. `ruleConfig` then turns it on.
+3. If the fix created a helper, turn the rule off for the helper's file in `eslint.config.mjs`.
+4. Add the before-fix code as `invalid` and the after-fix code as `valid` in
+   `lint/rules.test.mjs`. Run `npm run test:guards`.
+5. Run `npm run lint`. If old code still has the pattern, fix it, or run
+   `npx eslint . --suppress-rule acs/<rule>` to list it in `eslint-suppressions.json`.
+   Read the hits first; never suppress a rule wholesale without reading them.
+6. Add a row to the register above.
+
+A check ESLint can't express goes in the `CHECKS` table in `lint/checks.mjs`, with a
+self-test in `lint/checks.test.mjs`.
+
+If a bug can't be caught statically, say so in the PR and add a regression test instead,
+listed under "Regression tests instead". A bug a person could see in the browser also gets
+a test that fails before the fix and passes after.
+
+## Old hits
+
+`eslint-suppressions.json` lists the hits that existed when each rule landed. It only
+shrinks. When you fix a suppressed hit, run `npx eslint . --prune-suppressions` so the count
+goes down; until you do, `npm run lint` fails with "There are suppressions left that do not
+occur anymore". Never add to the file to make a new hit pass. Fix the code.
+
+`next build` lints through ESLint's API, which ignores this file, so the build skips lint
+(`eslint.ignoreDuringBuilds` in `next.config.ts`). `npm run lint` is the lint gate.
