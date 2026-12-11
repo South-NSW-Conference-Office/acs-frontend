@@ -1,6 +1,7 @@
 // Media Service - Handles API calls for media gallery management
 
 import { AuthService } from './auth';
+import { readErrorMessage } from './errorMessage';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -211,8 +212,7 @@ export class MediaService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -239,8 +239,7 @@ export class MediaService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -275,8 +274,7 @@ export class MediaService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();

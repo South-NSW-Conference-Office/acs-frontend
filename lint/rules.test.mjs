@@ -40,6 +40,13 @@ tester.run("api-base-from-config", plugin.rules["api-base-from-config"], {
 
 tester.run("error-body-parsed-safely", plugin.rules["error-body-parsed-safely"], {
   valid: [
+    // The shared helper, src/lib/errorMessage.ts.
+    `async function create(response: Response) {
+       if (!response.ok) {
+         throw new Error(await readErrorMessage(response, 'Failed to create team'));
+       }
+       return response.json();
+     }`,
     // src/lib/teamImageService.ts after 4feb4ed.
     `async function upload(response: Response) {
        if (!response.ok) {
