@@ -2,6 +2,8 @@
 
 import { AuthService } from './auth';
 import { API_BASE_URL } from './config';
+import { readErrorMessage } from './errorMessage';
+
 export interface MediaFile {
   _id: string;
   originalName: string;
@@ -209,8 +211,7 @@ export class MediaService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -237,8 +238,7 @@ export class MediaService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -273,8 +273,7 @@ export class MediaService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();

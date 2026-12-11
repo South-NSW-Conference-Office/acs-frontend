@@ -6,6 +6,7 @@ import { permissionResolver, PermissionResolver, EntityAction, Entity } from '@/
 import { isInSubtree } from '@/lib/hierarchyUtils';
 import { RoleCategory } from '@/types/menu';
 import { API_BASE_URL } from '@/lib/config';
+import { determineRoleCategory, grants } from '@/lib/permissions';
 
 // Hierarchical User Interface
 interface HierarchicalUser {
@@ -220,54 +221,6 @@ function normalizeAssignmentRole(
     return { _id: role, name: '', displayName: '' };
   }
   return role;
-}
-
-// Helper function to determine role category
-function determineRoleCategory(
-  permissions: string[],
-  hierarchyLevel: number,
-  roleName: string | null,
-  teamRole: 'leader' | 'member' | 'communications' | null
-): RoleCategory {
-  // Super admin check - wildcard permissions
-  if (permissions.includes('*') || permissions.includes('all')) {
-    return 'super_admin';
-  }
-
-  // Check role name for explicit category
-  if (roleName) {
-    const lowerRole = roleName.toLowerCase();
-    if (lowerRole.includes('super_admin') || lowerRole === 'super_admin') {
-      return 'super_admin';
-    }
-    if (lowerRole.includes('union_admin') || lowerRole === 'union_admin') {
-      return 'union_admin';
-    }
-    if (lowerRole.includes('conference_admin') || lowerRole === 'conference_admin') {
-      return 'conference_admin';
-    }
-    if (lowerRole.includes('viewer') || lowerRole === 'viewer') {
-      return 'viewer';
-    }
-  }
-
-  // Map hierarchy level to role category
-  switch (hierarchyLevel) {
-    case 0:
-      if (roleName?.includes('union')) return 'union_admin';
-      return 'super_admin';
-    case 1:
-      return 'conference_admin';
-    case 2:
-      return 'team_leader';
-    case 3:
-    case 4:
-      if (teamRole === 'leader') return 'team_leader';
-      if (teamRole === 'communications') return 'communications';
-      return 'team_member';
-    default:
-      return 'viewer';
-  }
 }
 
 export const HierarchicalPermissionProvider: React.FC<HierarchicalPermissionProviderProps> = ({ children }) => {
@@ -627,58 +580,7 @@ export const HierarchicalPermissionProvider: React.FC<HierarchicalPermissionProv
     }
   };
 
-  const hasPermission = (permission: string): boolean => {
-    if (!permissions || permissions.length === 0) {
-      return false;
-    }
-
-    // Check for wildcard permissions (*, all)
-    if (permissions.includes('*') || permissions.includes('all')) {
-      return true;
-    }
-
-    // Check exact match
-    if (permissions.includes(permission)) {
-      return true;
-    }
-
-    // Check resource wildcard (e.g., 'users.*' matches 'users.create')
-    const [resource, action] = permission.split('.');
-    if (permissions.includes(`${resource}.*`)) {
-      return true;
-    }
-
-    // `<resource>.manage` covers every action on that resource, scoped or not.
-    // This mirrors the API's checkPermission and roleAllowsWrite — the panel
-    // deciding differently from the API is how the "Inscribe New Ministry"
-    // button vanished for church admins: the role grants services.manage:own
-    // and the gate asked for services.create, so the API would have accepted a
-    // create the panel never offered.
-    const grantsManage = permissions.some(perm => {
-      const [permResource, permActionWithScope] = String(perm).split('.');
-      if (permResource !== resource || !permActionWithScope) {
-        return false;
-      }
-      const [permAction] = permActionWithScope.split(':');
-      return permAction === 'manage';
-    });
-    if (grantsManage) {
-      return true;
-    }
-
-    // Check for scoped permissions (e.g., 'entities.create:subordinate' matches 'entities.create')
-    const hasScoped = permissions.some(perm => {
-      const [permResource, permActionWithScope] = perm.split('.');
-      if (!permActionWithScope || !permActionWithScope.includes(':')) {
-        return false;
-      }
-
-      const [permAction] = permActionWithScope.split(':');
-      return permResource === resource && permAction === action;
-    });
-
-    return hasScoped;
-  };
+  const hasPermission = (permission: string): boolean => grants(permissions, permission);
 
   // Clear permission cache on logout
   useEffect(() => {

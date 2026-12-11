@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { resolve } from 'path'
 
 export default defineConfig({
@@ -11,6 +11,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: [],
+    // lint/*.test.mjs are node:test self-tests for the lint rules (`npm run test:guards`).
+    exclude: [...configDefaults.exclude, 'lint/**'],
   },
   resolve: {
     alias: {

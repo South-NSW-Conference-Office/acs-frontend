@@ -1,4 +1,5 @@
 import { MenuItem, MenuSectionConfig, MenuSection, RoleCategory } from '@/types/menu';
+import { grants } from '@/lib/permissions';
 
 // Role access tiers - defines which roles can access which menus
 export const ROLE_ACCESS_TIERS: Record<string, RoleCategory[]> = {
@@ -230,9 +231,7 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: 'settings',
     section: 'system',
     allowedRoles: ROLE_ACCESS_TIERS.ADMIN_TIERS,
-    condition: (context) =>
-      context.permissions.includes('*') ||
-      context.permissions.includes('manage_service_types'),
+    condition: (context) => grants(context.permissions, 'manage_service_types'),
   },
 ];
 

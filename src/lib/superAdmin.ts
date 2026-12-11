@@ -1,5 +1,7 @@
 import { AuthService } from './auth';
 import { API_BASE_URL } from './config';
+import { readErrorMessage } from './errorMessage';
+
 interface SuperAdminUser {
   id: string;
   name: string;
@@ -75,8 +77,7 @@ export class SuperAdminService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to fetch super admin users');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch super admin users'));
       }
 
       const result = await response.json();
@@ -101,8 +102,7 @@ export class SuperAdminService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to grant super admin privileges');
+        throw new Error(await readErrorMessage(response, 'Failed to grant super admin privileges'));
       }
 
       return await response.json();
@@ -126,8 +126,7 @@ export class SuperAdminService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to revoke super admin privileges');
+        throw new Error(await readErrorMessage(response, 'Failed to revoke super admin privileges'));
       }
 
       return await response.json();
@@ -149,8 +148,7 @@ export class SuperAdminService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to fetch super admin stats');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch super admin stats'));
       }
 
       const result = await response.json();
@@ -183,8 +181,7 @@ export class SuperAdminService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to fetch audit logs');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch audit logs'));
       }
 
       const result = await response.json();
