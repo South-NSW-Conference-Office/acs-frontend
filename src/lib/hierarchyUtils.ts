@@ -101,23 +101,6 @@ export function buildHierarchyPath(parentPath: string, entityId: string): string
 }
 
 /**
- * Extracts the entity level from a hierarchy path
- */
-export function extractEntityLevel(path: string): HierarchyLevel {
-  const depth = getHierarchyDepth(path);
-  
-  // Map depth to hierarchy level
-  switch (depth) {
-    case 0: return HierarchyLevel.SUPER_ADMIN;
-    case 1: return HierarchyLevel.UNION;
-    case 2: return HierarchyLevel.CHURCH;
-    case 3: return HierarchyLevel.TEAM;
-    case 4: return HierarchyLevel.SERVICE;
-    default: return HierarchyLevel.SERVICE; // Default to lowest level
-  }
-}
-
-/**
  * Checks if an entity is in the subtree of another entity
  */
 export function isInSubtree(entityPath: string, ancestorPath: string): boolean {

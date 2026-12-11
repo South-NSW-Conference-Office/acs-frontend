@@ -38,7 +38,7 @@ on every PR.
 |---|---|
 | Each fixed bug stays fixed (register: `lint/BUG-RULES.md`) | `npm run lint` (plugin `acs`, `lint/rules.mjs`) |
 | Only `src/lib/config.ts` reads the API base URL | `acs/api-base-from-config` |
-| A failed response's body is read with `.json().catch(() => null)` | `acs/error-body-parsed-safely` |
+| A failed response's error is read with `readErrorMessage` (`src/lib/errorMessage.ts`) | `acs/error-body-parsed-safely` |
 | A page calls `useSearchParams()` only inside `<Suspense>` | `acs/search-params-in-suspense` |
 | The types check | `npm run typecheck` |
 | Test files are never gitignored | `node lint/checks.mjs tests-tracked` |

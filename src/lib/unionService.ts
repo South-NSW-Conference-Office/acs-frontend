@@ -11,6 +11,7 @@ import {
   UpdateUnionData,
   UnionListParams
 } from '../types/hierarchy';
+import { readErrorMessage } from './errorMessage';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -116,8 +117,7 @@ export class UnionService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       const result: UnionResponse = await response.json();
@@ -143,8 +143,7 @@ export class UnionService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       const result: UnionResponse = await response.json();
@@ -344,8 +343,7 @@ export class UnionService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import AdminLayout from '../../../components/AdminLayout';
 import { useAuth } from '../../../contexts/HierarchicalPermissionContext';
 import { useRouter } from 'next/navigation';
+import { readErrorMessage } from '@/lib/errorMessage';
 
 interface RoleLimit {
   role: string;
@@ -76,8 +77,7 @@ export default function RoleLimits() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to update role limit');
+        throw new Error(await readErrorMessage(response, 'Failed to update role limit'));
       }
 
       setSuccess('Role limit updated successfully');

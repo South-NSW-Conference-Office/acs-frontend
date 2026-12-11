@@ -21,7 +21,7 @@ and the Guards check runs the same command on every PR.
 | Rule | Bug it stops | Fix commit(s) |
 |---|---|---|
 | `api-base-from-config` | With `NEXT_PUBLIC_API_BASE_URL` unset, every request went to `/undefined/api/...` and login failed with "Login failed (404)". A second fallback pointed at port 5001 while the backend listens on 5000. Flags `process.env.NEXT_PUBLIC_API_BASE_URL` anywhere but `src/lib/config.ts` (and tests); import `API_BASE_URL` from `@/lib/config`. | 4feb4ed (port), cc930ae (PR #10, call sites) |
-| `error-body-parsed-safely` | A 401, 403, 413 or 502 with an HTML or empty body made `response.json()` throw, so people saw "Unexpected token <" instead of the real error. Flags `.json()` with no `.catch` inside `if (!response.ok) { ... }`; use `await response.json().catch(() => null)`. | 4feb4ed |
+| `error-body-parsed-safely` | A 401, 403, 413 or 502 with an HTML or empty body made `response.json()` throw, so people saw "Unexpected token <" instead of the real error. Flags `.json()` with no `.catch` inside `if (!response.ok) { ... }`; use `throw new Error(await readErrorMessage(response, 'Failed to ...'))` from `src/lib/errorMessage.ts`, which gives the API's `message` or `error`, else the fallback plus the status. | 4feb4ed (teamImageService), 60e216b (helper, 51 call sites) |
 | `search-params-in-suspense` | The build failed on /teams with "useSearchParams() should be wrapped in a suspense boundary". Flags `useSearchParams()` called in the default export of a `src/app/**/page.tsx`; move it into a child component wrapped in `<Suspense>`. | 69ec86f |
 | `checks.mjs tests-tracked` | `.gitignore` listed `*.test.*`, so test files never reached git or CI; `/test` and `/tests` were still listed. Fails when `.gitignore` hides a sample test path. | 45e54a0 (`*.test.*`), pending (`/test`, `/tests`) |
 | `checks.mjs deploy-never-cancels` | The production deploy set `cancel-in-progress: true`, so a second merge cancelled a running deploy halfway. Fails on that setting in any workflow whose name has "deploy". | pending (claude/guards-ci) |
@@ -61,6 +61,9 @@ a test that fails before the fix and passes after.
 shrinks. When you fix a suppressed hit, run `npx eslint . --prune-suppressions` so the count
 goes down; until you do, `npm run lint` fails with "There are suppressions left that do not
 occur anymore". Never add to the file to make a new hit pass. Fix the code.
+
+Left as of 60e216b: 31 `acs/api-base-from-config` hits in 21 files, which open PR #10
+removes. `acs/error-body-parsed-safely` has none left.
 
 `next build` lints through ESLint's API, which ignores this file, so the build skips lint
 (`eslint.ignoreDuringBuilds` in `next.config.ts`). `npm run lint` is the lint gate.
