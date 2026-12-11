@@ -1,0 +1,106 @@
+// Each check must fail on a folder that has its bug and pass on one without it.
+// Run: npm run test:guards
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, it } from "node:test";
+import { CHECKS } from "./checks.mjs";
+
+const runCheck = (name, repoRoot) => CHECKS.find((check) => check.name === name).run(repoRoot);
+
+const folders = [];
+afterEach(() => {
+  while (folders.length) rmSync(folders.pop(), { recursive: true, force: true });
+});
+
+function makeRepo(files) {
+  const root = mkdtempSync(path.join(tmpdir(), "acs-check-"));
+  folders.push(root);
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  }
+  return root;
+}
+
+describe("tests-tracked", () => {
+  it("fails when .gitignore hides test files", () => {
+    const root = makeRepo({ ".gitignore": "/node_modules\n*.test.*\n/test\n" });
+    const problems = runCheck("tests-tracked", root);
+    assert.ok(problems.some((problem) => problem.startsWith("src/lib/example.test.ts is ignored by .gitignore")), problems.join("\n"));
+    assert.ok(problems.some((problem) => problem.startsWith("test/example.test.ts")), problems.join("\n"));
+  });
+
+  it("passes when .gitignore leaves test files alone", () => {
+    const root = makeRepo({ ".gitignore": "/node_modules\n/.next/\n/coverage\n" });
+    assert.deepEqual(runCheck("tests-tracked", root), []);
+  });
+});
+
+describe("deploy-never-cancels", () => {
+  const deploy = (cancel) => `concurrency:\n  group: deploy-production-\${{ github.ref }}\n  cancel-in-progress: ${cancel}\n`;
+
+  it("fails when a deploy workflow cancels a running deploy", () => {
+    const root = makeRepo({ ".github/workflows/docker-deploy-production.yml": deploy("true") });
+    assert.deepEqual(runCheck("deploy-never-cancels", root), [
+      ".github/workflows/docker-deploy-production.yml sets cancel-in-progress: true",
+    ]);
+  });
+
+  it("passes when deploys wait, and leaves PR workflows alone", () => {
+    const root = makeRepo({
+      ".github/workflows/docker-deploy-production.yml": deploy("false"),
+      ".github/workflows/guards.yml": "concurrency:\n  cancel-in-progress: true\n",
+    });
+    assert.deepEqual(runCheck("deploy-never-cancels", root), []);
+  });
+});
+
+describe("ci-runner-safe", () => {
+  const safe = [
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  tests:",
+    "    runs-on: ${{ fromJSON(vars.CI_RUNNER || '\"ubuntu-latest\"') }}",
+    "    steps:",
+    "      - uses: actions/setup-node@v4",
+    "        with:",
+    "          cache: ${{ !vars.CI_RUNNER && 'npm' || '' }}",
+    "      - env:",
+    "          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    "        run: npm test",
+    "",
+  ].join("\n");
+
+  it("passes on a runner workflow with no secrets or write access", () => {
+    const root = makeRepo({ ".github/workflows/test.yml": safe, ".github/workflows/guards.yml": safe });
+    assert.deepEqual(runCheck("ci-runner-safe", root), []);
+  });
+
+  const unsafe = {
+    "a secret": safe.replace("secrets.GITHUB_TOKEN", "secrets.DEPLOY_KEY"),
+    "a deploy environment": safe.replace("  tests:\n", "  tests:\n    environment: production\n"),
+    "write permission": safe.replace("contents: read", "contents: read\n  issues: write"),
+    "pull_request_target": `on:\n  pull_request_target:\n${safe}`,
+    "the npm cache on morpheus": safe.replace("cache: ${{ !vars.CI_RUNNER && 'npm' || '' }}", "cache: npm"),
+  };
+  for (const [what, text] of Object.entries(unsafe)) {
+    it(`fails when test.yml uses ${what}`, () => {
+      const root = makeRepo({ ".github/workflows/test.yml": text });
+      const problems = runCheck("ci-runner-safe", root);
+      assert.equal(problems.length, 1, problems.join("\n"));
+      assert.ok(problems[0].startsWith(".github/workflows/test.yml "), problems[0]);
+    });
+  }
+
+  it("fails when another workflow names the runner", () => {
+    const root = makeRepo({ ".github/workflows/red-alert.yml": "runs-on: ${{ fromJSON(vars.CI_RUNNER) }}\n" });
+    assert.deepEqual(runCheck("ci-runner-safe", root), [
+      ".github/workflows/red-alert.yml names the self-hosted runner (vars.CI_RUNNER)",
+    ]);
+  });
+});
