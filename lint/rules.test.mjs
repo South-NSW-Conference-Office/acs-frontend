@@ -151,3 +151,22 @@ tester.run("permission-check-via-grants", plugin.rules["permission-check-via-gra
     { code: "const ok = perms.includes(resource + '.*') || perms.includes(`users.*`);", errors: [{ messageId: "copy" }, { messageId: "copy" }] },
   ],
 });
+
+tester.run("permission-key-via-parser", plugin.rules["permission-key-via-parser"], {
+  valid: [
+    "import { parsePermissionKey } from '@/lib/permissions'; const parsed = parsePermissionKey(permission.key);",
+    // A JWT is split on dots too; it is not a permission.
+    "const tokenParts = token.split('.');",
+    "const parts = permission.key.split(':');",
+    "const [host] = window.location.hostname.split('.');",
+  ],
+  invalid: [
+    // src/components/PermissionSwitch.tsx and PermissionCategory.tsx before the fix:
+    // 'manage_service_types' has no dot, so the action was undefined and .charAt threw.
+    { code: "const [, action] = key.split('.');", errors: [{ messageId: "split" }] },
+    { code: "const [resource, ] = permission.key.split('.');", errors: [{ messageId: "split" }] },
+    { code: "const [, actionWithScope] = permission.key.split('.');", errors: [{ messageId: "split" }] },
+    { code: "const [r] = String(granted).split('.');", errors: [{ messageId: "split" }] },
+    { code: "const parts = rolePermission?.split('.');", errors: [{ messageId: "split" }] },
+  ],
+});

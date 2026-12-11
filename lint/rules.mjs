@@ -172,11 +172,46 @@ export const permissionCheckViaGrants = {
   },
 };
 
+// Names that hold a permission key: `permission.key`, `key`, `perm`, `granted`, `rolePermission`...
+const holdsPermissionKey = (node) => {
+  const name =
+    node.type === "Identifier" ? node.name : node.type === "MemberExpression" ? propertyName(node) : null;
+  return typeof name === "string" && (/^(key|perm|granted)$/i.test(name) || /permission/i.test(name));
+};
+
+export const permissionKeyViaParser = {
+  meta: {
+    type: "problem",
+    docs: doc("pending (claude/permission-key-without-dot)", "Permission names are read with parsePermissionKey() in src/lib/permissions.ts."),
+    messages: {
+      split:
+        "Not every permission name has a dot: the API also sends bare names such as 'manage_service_types', and reading the action after '.' crashed the role permissions page (\"reading 'charAt'\"). Use parsePermissionKey(key) from '@/lib/permissions' and handle its 'named' kind.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee.type === "ChainExpression" ? node.callee.expression : node.callee;
+        if (callee.type !== "MemberExpression" || propertyName(callee) !== "split") return;
+        if (literalString(node.arguments[0]) !== ".") return;
+        let target = callee.object.type === "ChainExpression" ? callee.object.expression : callee.object;
+        // String(granted).split('.')
+        if (target.type === "CallExpression" && target.callee.type === "Identifier" && target.callee.name === "String") {
+          target = target.arguments[0] ?? target;
+        }
+        if (holdsPermissionKey(target)) context.report({ node, messageId: "split" });
+      },
+    };
+  },
+};
+
 const rules = {
   "api-base-from-config": apiBaseFromConfig,
   "error-body-parsed-safely": errorBodyParsedSafely,
   "search-params-in-suspense": searchParamsInSuspense,
   "permission-check-via-grants": permissionCheckViaGrants,
+  "permission-key-via-parser": permissionKeyViaParser,
 };
 
 export const plugin = { meta: { name: "eslint-plugin-acs", version: "1.0.0" }, rules };

@@ -18,6 +18,22 @@ export function hasFullAccess(permissions: PermissionList): boolean {
 }
 
 /**
+ * A permission name, read. Most are '<resource>.<action>' with an optional ':<scope>'.
+ * Some are bare names the API checks as they are, such as 'manage_service_types';
+ * those have no resource or action to read.
+ */
+export type ParsedPermission =
+  | { kind: 'action'; resource: string; action: string; scope: string | null }
+  | { kind: 'named'; name: string };
+
+export function parsePermissionKey(key: string): ParsedPermission {
+  const dot = key.indexOf('.');
+  if (dot === -1) return { kind: 'named', name: key };
+  const [action, scope] = key.slice(dot + 1).split(':');
+  return { kind: 'action', resource: key.slice(0, dot), action, scope: scope ?? null };
+}
+
+/**
  * Whether `permissions` allows `permission`. Rules, same as the API:
  * - '*' or 'all' allows everything;
  * - an exact match allows it;
