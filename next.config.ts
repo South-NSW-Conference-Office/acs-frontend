@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // `next build` lints through ESLint's API, which ignores eslint-suppressions.json, so it
+  // failed on every old hit of a bug rule and would break every deploy. Lint runs in
+  // `npm run lint` (part of `npm run guards`, and the Guards check on every PR).
+  eslint: { ignoreDuringBuilds: true },
   async headers() {
     return [
       {
