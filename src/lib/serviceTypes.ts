@@ -9,12 +9,10 @@ export interface ServiceType {
   isActive: boolean;
   displayOrder: number;
   createdBy?: {
-    firstName: string;
-    lastName: string;
+    name: string;
   };
   updatedBy?: {
-    firstName: string;
-    lastName: string;
+    name: string;
   };
   createdAt: string;
   updatedAt: string;
