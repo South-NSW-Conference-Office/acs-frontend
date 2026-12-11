@@ -4,18 +4,6 @@ import { Union, Conference, Church, Role, UnionAssignment, ConferenceAssignment,
 import { API_BASE_URL } from './config';
 import { readErrorMessage } from './errorMessage';
 
-export interface UserWithRoles {
-  _id: string;
-  name: string;
-  email: string;
-  unionAssignments?: UnionAssignment[];
-  conferenceAssignments?: ConferenceAssignment[];
-  churchAssignments?: ChurchAssignment[];
-  primaryUnion?: string;
-  primaryConference?: string;
-  primaryChurch?: string;
-}
-
 export interface UserPermissions {
   role: {
     id: string;
@@ -431,132 +419,6 @@ class RBACService {
     }
   }
 
-  async assignUserToUnion(userId: string, unionId: string, roleName: string): Promise<{success: boolean; data?: {unionAssignments: Array<{union: string; role: string}>}; error?: string}> {
-    try {
-      const response = await fetch(`${this.apiBaseUrl}/api/users/${userId}/union-roles`, {
-        method: 'POST',
-        headers: this.getAuthHeaders(),
-        body: JSON.stringify({ unionId, roleName }),
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, 'Failed to assign union role'));
-      }
-
-      return response.json();
-    } catch (error) {
-      console.error('Error assigning union role:', error);
-      throw error;
-    }
-  }
-
-  async assignUserToConference(userId: string, conferenceId: string, roleName: string): Promise<{success: boolean; data?: {conferenceAssignments: Array<{conference: string; role: string}>}; error?: string}> {
-    try {
-      const response = await fetch(`${this.apiBaseUrl}/api/users/${userId}/conference-roles`, {
-        method: 'POST',
-        headers: this.getAuthHeaders(),
-        body: JSON.stringify({ conferenceId, roleName }),
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, 'Failed to assign conference role'));
-      }
-
-      return response.json();
-    } catch (error) {
-      console.error('Error assigning conference role:', error);
-      throw error;
-    }
-  }
-
-  async assignUserToChurch(userId: string, churchId: string, roleName: string): Promise<{success: boolean; data?: {churchAssignments: Array<{church: string; role: string}>}; error?: string}> {
-    try {
-      const response = await fetch(`${this.apiBaseUrl}/api/users/${userId}/church-roles`, {
-        method: 'POST',
-        headers: this.getAuthHeaders(),
-        body: JSON.stringify({ churchId, roleName }),
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, 'Failed to assign church role'));
-      }
-
-      return response.json();
-    } catch (error) {
-      console.error('Error assigning church role:', error);
-      throw error;
-    }
-  }
-
-  async revokeUserFromUnion(userId: string, unionId: string): Promise<{success: boolean}> {
-    try {
-      const response = await fetch(
-        `${this.apiBaseUrl}/api/users/${userId}/union-roles/${unionId}`,
-        {
-          method: 'DELETE',
-          headers: this.getAuthHeaders(),
-          credentials: 'include',
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, 'Failed to revoke union role'));
-      }
-
-      return response.json();
-    } catch (error) {
-      console.error('Error revoking union role:', error);
-      throw error;
-    }
-  }
-
-  async revokeUserFromConference(userId: string, conferenceId: string): Promise<{success: boolean}> {
-    try {
-      const response = await fetch(
-        `${this.apiBaseUrl}/api/users/${userId}/conference-roles/${conferenceId}`,
-        {
-          method: 'DELETE',
-          headers: this.getAuthHeaders(),
-          credentials: 'include',
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, 'Failed to revoke conference role'));
-      }
-
-      return response.json();
-    } catch (error) {
-      console.error('Error revoking conference role:', error);
-      throw error;
-    }
-  }
-
-  async revokeUserFromChurch(userId: string, churchId: string): Promise<{success: boolean}> {
-    try {
-      const response = await fetch(
-        `${this.apiBaseUrl}/api/users/${userId}/church-roles/${churchId}`,
-        {
-          method: 'DELETE',
-          headers: this.getAuthHeaders(),
-          credentials: 'include',
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, 'Failed to revoke church role'));
-      }
-
-      return response.json();
-    } catch (error) {
-      console.error('Error revoking church role:', error);
-      throw error;
-    }
-  }
-
   async getUserPermissions(userId: string, entityId?: string, entityType?: 'union' | 'conference' | 'church'): Promise<UserPermissions> {
     try {
       let params = '';
@@ -693,28 +555,6 @@ class RBACService {
     localStorage.removeItem('currentUnionId');
     localStorage.removeItem('currentConferenceId');
     localStorage.removeItem('currentChurchId');
-  }
-
-  // Generic user role assignment - delegates to specific methods based on entity type
-  async assignUserRole(userId: string, entityId: string, roleId: string, entityType: 'union' | 'conference' | 'church'): Promise<{success: boolean; data?: unknown; error?: string}> {
-    try {
-      switch (entityType) {
-        case 'union':
-          return await this.assignUserToUnion(userId, entityId, roleId);
-        case 'conference':
-          return await this.assignUserToConference(userId, entityId, roleId);
-        case 'church':
-          return await this.assignUserToChurch(userId, entityId, roleId);
-        default:
-          throw new Error(`Invalid entity type: ${entityType}`);
-      }
-    } catch (error) {
-      console.error('Error in generic role assignment:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to assign role'
-      };
-    }
   }
 }
 
