@@ -31,6 +31,8 @@ export interface Service {
   primaryImage?: {
     url: string;
     alt: string;
+    /** Vertical crop centre, 0-100% from the top. Absent on older records — treat as 50. */
+    focalY?: number;
   };
   availability?: 'always_open' | 'set_times' | 'set_events' | null;
   scheduling?: ServiceScheduling;
@@ -207,6 +209,46 @@ class ServiceManagementService {
     return result;
   }
 
+  // Every service the caller can see, across all pages.
+  //
+  // GET /admin/services is paginated and defaults to 10 per page. The register
+  // called getServices() bare, took page one, and showed its length as
+  // "Ministries on Record" — so a super admin saw "10" while the database held
+  // 22, and rows 11+ were unreachable (the register has no pager). Church admins
+  // never noticed: their scope sits under ten.
+  //
+  // Loops by the response's own pagination rather than requesting one huge page,
+  // so there is no silent cap at any size. The guard also stops if a page comes
+  // back empty, so a server that ignores the page param cannot loop us forever.
+  async getAllServices(params: {
+    teamId?: string;
+    type?: string;
+    status?: string;
+    search?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  } = {}) {
+    const limit = 100;
+    const first = (await this.getServices({ ...params, page: 1, limit })) as {
+      services?: unknown[];
+      pagination?: { pages?: number };
+    };
+
+    const services = [...(first?.services ?? [])];
+    const pages = first?.pagination?.pages ?? 1;
+
+    for (let page = 2; page <= pages; page++) {
+      const next = (await this.getServices({ ...params, page, limit })) as {
+        services?: unknown[];
+      };
+      const batch = next?.services ?? [];
+      if (batch.length === 0) break;
+      services.push(...batch);
+    }
+
+    return { ...first, services };
+  }
+
   // Get single service with full details
   async getServiceDetails(serviceId: string) {
     return this.fetchWithAuth(`/admin/services/${serviceId}/full`);
@@ -310,27 +352,74 @@ class ServiceManagementService {
     return response.json();
   }
 
-  // Add images to gallery
-  async addGalleryImages(serviceId: string, files: File[]) {
-    const formData = new FormData();
-    files.forEach(file => {
-      formData.append('images', file);
-    });
-
+  // Set where the banner is centred vertically when it is cropped, as a percentage
+  // from the top (0 keeps the top edge, 50 centres, 100 keeps the bottom).
+  //
+  // Its own endpoint rather than the generic service update, which assigns
+  // primaryImage wholesale — sending a focal point through that would blank the
+  // image's url, key and alt along with it.
+  async updateServiceBannerFocus(serviceId: string, focalY: number) {
     const token = AuthService.getToken();
-    const response = await fetch(`${API_BASE_URL}/services/${serviceId}/gallery`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-      body: formData,
-    });
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000';
+
+    const response = await fetch(
+      `${baseUrl}/api/admin/services/${serviceId}/primary-image/focus`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ focalY }),
+      }
+    );
 
     if (!response.ok) {
-      throw new Error('Failed to upload gallery images');
+      const errorText = await response.text();
+      console.error('Banner focus update failed:', errorText);
+      throw new Error(`Failed to update banner position: ${response.status}`);
     }
 
     return response.json();
+  }
+
+  // Add images to gallery
+  async addGalleryImages(serviceId: string, files: File[]) {
+    // The API accepts at most 10 files per request (multer's transport cap), so
+    // larger selections go up in successive batches. There is no cap on total
+    // gallery size; this keeps individual requests small rather than limiting
+    // what can be uploaded.
+    const BATCH = 10;
+    const token = AuthService.getToken();
+    let lastResult: unknown = null;
+
+    for (let i = 0; i < files.length; i += BATCH) {
+      const formData = new FormData();
+      files.slice(i, i + BATCH).forEach(file => {
+        formData.append('images', file);
+      });
+
+      const response = await fetch(`${API_BASE_URL}/services/${serviceId}/gallery`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const uploaded = i;
+        throw new Error(
+          uploaded > 0
+            ? `Upload stopped after ${uploaded} images — the batch starting at image ${uploaded + 1} failed`
+            : 'Failed to upload gallery images'
+        );
+      }
+
+      lastResult = await response.json();
+    }
+
+    return lastResult;
   }
 
   // Remove image from gallery

@@ -84,20 +84,32 @@ export class AuthService {
         credentials: 'include',
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.err || 'Login failed');
+      // A failed sign-in may answer with HTML or an empty body (a proxy error page,
+      // a 502). Parsing that throws a SyntaxError, which would otherwise surface as
+      // "Unexpected token <" instead of anything about signing in.
+      let data: Partial<AuthResponse> & { err?: string } = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
       }
 
-      return data;
+      if (!response.ok) {
+        // Prefer `message` over `err`. The API returns both: `message` is written for
+        // the person signing in, `err` is a short internal reason. Reading `err` first
+        // turned "Please complete your account setup by setting a password first.
+        // Check your email for the verification link." into "Password not set", which
+        // tells someone enrolled by an admin nothing about what to do next.
+        throw new Error(
+          data.message || data.err || `Login failed (${response.status})`
+        );
+      }
+
+      return data as AuthResponse;
     } catch (error) {
       console.error('Login error:', error);
-      return {
-        success: false,
-        message: error instanceof Error ? error.message : 'Login failed',
-        err: error instanceof Error ? error.message : 'Login failed',
-      };
+      const message = error instanceof Error ? error.message : 'Login failed';
+      return { success: false, message, err: message };
     }
   }
 
@@ -259,11 +271,23 @@ export class AuthService {
     const [resource, action] = permission.split('.');
     if (userPermissions.includes(`${resource}.*`)) return true;
 
+    // `<resource>.manage` covers every action on that resource, scoped or not —
+    // same rule as the API's checkPermission and the context's hasPermission.
+    // Kept in step so which copy a component happens to call cannot change the
+    // answer.
+    const grantsManage = userPermissions.some(userPerm => {
+      const [userResource, userActionWithScope] = String(userPerm).split('.');
+      if (userResource !== resource || !userActionWithScope) return false;
+      const [userAction] = userActionWithScope.split(':');
+      return userAction === 'manage';
+    });
+    if (grantsManage) return true;
+
     // Check for scoped permissions (e.g., 'organizations.create:subordinate' matches 'organizations.create')
     const matchesScoped = userPermissions.some(userPerm => {
       const [userResource, userActionWithScope] = userPerm.split('.');
       if (!userActionWithScope || !userActionWithScope.includes(':')) return false;
-      
+
       const [userAction] = userActionWithScope.split(':');
       return userResource === resource && userAction === action;
     });
