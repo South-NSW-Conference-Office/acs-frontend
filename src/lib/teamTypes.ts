@@ -1,5 +1,6 @@
 import { API_BASE_URL } from './config';
 import { AuthService } from './auth';
+import { readErrorMessage } from './errorMessage';
 
 export interface TeamType {
   _id: string;
@@ -94,8 +95,7 @@ export const teamTypeService = {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Failed to create team type');
+      throw new Error(await readErrorMessage(response, 'Failed to create team type'));
     }
 
     return response.json();
@@ -114,8 +114,7 @@ export const teamTypeService = {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Failed to update team type');
+      throw new Error(await readErrorMessage(response, 'Failed to update team type'));
     }
 
     return response.json();
@@ -130,8 +129,7 @@ export const teamTypeService = {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Failed to delete team type');
+      throw new Error(await readErrorMessage(response, 'Failed to delete team type'));
     }
 
     return response.json();
@@ -146,8 +144,7 @@ export const teamTypeService = {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Failed to initialize default team types');
+      throw new Error(await readErrorMessage(response, 'Failed to initialize default team types'));
     }
 
     return response.json();

@@ -21,20 +21,17 @@ export interface TestimonyListItem {
   rejectionReason?: string;
   createdBy: {
     _id: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
   };
   updatedBy?: {
     _id: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
   };
   approvedBy?: {
     _id: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
   };
   approvedAt?: string;
