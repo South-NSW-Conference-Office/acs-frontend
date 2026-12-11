@@ -1,6 +1,8 @@
 import { AuthService } from './auth';
+import { API_BASE_URL as API_ORIGIN } from './config';
+import { readErrorMessage } from './errorMessage';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL + '/api';
+const API_BASE_URL = `${API_ORIGIN}/api`;
 
 export interface ProfileAvatarUploadResult {
   success: boolean;
@@ -28,8 +30,7 @@ export class ProfileManagement {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to upload profile avatar');
+      throw new Error(await readErrorMessage(response, 'Failed to upload profile avatar'));
     }
 
     return response.json();
@@ -47,8 +48,7 @@ export class ProfileManagement {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to remove profile avatar');
+      throw new Error(await readErrorMessage(response, 'Failed to remove profile avatar'));
     }
 
     return response.json();

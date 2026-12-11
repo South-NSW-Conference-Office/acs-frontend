@@ -1,4 +1,5 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+import { API_BASE_URL } from './config';
+import { grants } from './permissions';
 
 interface LoginCredentials {
   email: string;
@@ -261,38 +262,7 @@ export class AuthService {
       userPermissions = storedPermissions;
     }
 
-    // Check for wildcard permissions
-    if (userPermissions.includes('*') || userPermissions.includes('all')) return true;
-
-    // Check exact match
-    if (userPermissions.includes(permission)) return true;
-
-    // Check resource wildcard (e.g., 'users.*' matches 'users.create')
-    const [resource, action] = permission.split('.');
-    if (userPermissions.includes(`${resource}.*`)) return true;
-
-    // `<resource>.manage` covers every action on that resource, scoped or not —
-    // same rule as the API's checkPermission and the context's hasPermission.
-    // Kept in step so which copy a component happens to call cannot change the
-    // answer.
-    const grantsManage = userPermissions.some(userPerm => {
-      const [userResource, userActionWithScope] = String(userPerm).split('.');
-      if (userResource !== resource || !userActionWithScope) return false;
-      const [userAction] = userActionWithScope.split(':');
-      return userAction === 'manage';
-    });
-    if (grantsManage) return true;
-
-    // Check for scoped permissions (e.g., 'organizations.create:subordinate' matches 'organizations.create')
-    const matchesScoped = userPermissions.some(userPerm => {
-      const [userResource, userActionWithScope] = userPerm.split('.');
-      if (!userActionWithScope || !userActionWithScope.includes(':')) return false;
-
-      const [userAction] = userActionWithScope.split(':');
-      return userResource === resource && userAction === action;
-    });
-
-    return matchesScoped;
+    return grants(userPermissions, permission);
   }
 
   static setStoredPermissions(permissions: string[]): void {

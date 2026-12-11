@@ -1,6 +1,7 @@
 import { AuthService } from './auth';
+import { API_BASE_URL as API_ORIGIN } from './config';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL + '/api';
+const API_BASE_URL = `${API_ORIGIN}/api`;
 
 export interface TestimonyImage {
   url: string;
@@ -20,20 +21,17 @@ export interface TestimonyListItem {
   rejectionReason?: string;
   createdBy: {
     _id: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
   };
   updatedBy?: {
     _id: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
   };
   approvedBy?: {
     _id: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
   };
   approvedAt?: string;

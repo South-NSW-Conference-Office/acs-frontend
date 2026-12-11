@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config';
+import { readErrorMessage } from './errorMessage';
 
 export interface Team {
   _id: string;
@@ -78,8 +79,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to fetch user teams');
+      throw new Error(await readErrorMessage(response, 'Failed to fetch user teams'));
     }
 
     return response.json();
@@ -128,8 +128,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to fetch church teams');
+      throw new Error(await readErrorMessage(response, 'Failed to fetch church teams'));
     }
 
     return response.json();
@@ -154,8 +153,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to search teams');
+      throw new Error(await readErrorMessage(response, 'Failed to search teams'));
     }
 
     return response.json();
@@ -169,8 +167,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to fetch team details');
+      throw new Error(await readErrorMessage(response, 'Failed to fetch team details'));
     }
 
     return response.json();
@@ -198,8 +195,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to create team');
+      throw new Error(await readErrorMessage(response, 'Failed to create team'));
     }
 
     return response.json();
@@ -215,8 +211,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to update team');
+      throw new Error(await readErrorMessage(response, 'Failed to update team'));
     }
 
     return response.json();
@@ -232,8 +227,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to add team member');
+      throw new Error(await readErrorMessage(response, 'Failed to add team member'));
     }
 
     return response.json();
@@ -249,8 +243,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to update member role');
+      throw new Error(await readErrorMessage(response, 'Failed to update member role'));
     }
 
     return response.json();
@@ -265,8 +258,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to remove team member');
+      throw new Error(await readErrorMessage(response, 'Failed to remove team member'));
     }
 
     return response.json();
@@ -289,8 +281,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to fetch team members');
+      throw new Error(await readErrorMessage(response, 'Failed to fetch team members'));
     }
 
     return response.json();
@@ -305,8 +296,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to delete team');
+      throw new Error(await readErrorMessage(response, 'Failed to delete team'));
     }
 
     return response.json();
@@ -320,8 +310,7 @@ class TeamService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to fetch quota status');
+      throw new Error(await readErrorMessage(response, 'Failed to fetch quota status'));
     }
 
     return response.json();

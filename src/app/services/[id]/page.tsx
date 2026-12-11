@@ -16,7 +16,7 @@ interface ServiceDetails {
       teamId?: {
          _id: string;
          name: string;
-         type: string;
+         category?: string;
       };
       descriptionShort: string;
       descriptionLong: string;
@@ -625,7 +625,7 @@ export default function ServiceDetailPage() {
                      <LedgerRow label="Name" value={service.name} />
                      <LedgerRow label="Kind" value={kind} />
                      {teamName && <LedgerRow label="Held by Team" value={teamName} />}
-                     {service.teamId?.type && <LedgerRow label="Team Type" value={service.teamId.type} />}
+                     {service.teamId?.category && <LedgerRow label="Team Type" value={service.teamId.category} />}
                      <LedgerRow label="Locations" value={String(locCount)} />
                      <LedgerRow label="Gallery Plates" value={String(galleryCount)} />
                      <LedgerRow label="Events" value={String(eventCount)} />

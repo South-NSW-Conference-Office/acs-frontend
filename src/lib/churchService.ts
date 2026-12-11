@@ -9,8 +9,8 @@ import {
   UpdateChurchData,
   ChurchListParams,
 } from '../types/hierarchy';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+import { API_BASE_URL } from './config';
+import { readErrorMessage } from './errorMessage';
 
 export class ChurchService {
   private static getAuthHeaders() {
@@ -105,8 +105,7 @@ export class ChurchService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -130,8 +129,7 @@ export class ChurchService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -154,8 +152,7 @@ export class ChurchService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -199,8 +196,7 @@ export class ChurchService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -239,8 +235,7 @@ export class ChurchService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();

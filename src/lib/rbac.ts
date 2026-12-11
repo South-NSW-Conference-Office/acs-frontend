@@ -1,6 +1,8 @@
 // RBAC API Service for managing roles, permissions, and hierarchical entities
 
 import { Union, Conference, Church, Role, UnionAssignment, ConferenceAssignment, ChurchAssignment } from '../types/rbac';
+import { API_BASE_URL } from './config';
+import { readErrorMessage } from './errorMessage';
 
 export interface UserWithRoles {
   _id: string;
@@ -31,7 +33,7 @@ class RBACService {
   private apiBaseUrl: string;
 
   constructor() {
-    this.apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+    this.apiBaseUrl = API_BASE_URL;
   }
 
   private getAuthHeaders(): HeadersInit {
@@ -124,8 +126,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create union');
+        throw new Error(await readErrorMessage(response, 'Failed to create union'));
       }
 
       return response.json();
@@ -145,8 +146,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create conference');
+        throw new Error(await readErrorMessage(response, 'Failed to create conference'));
       }
 
       return response.json();
@@ -166,8 +166,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create church');
+        throw new Error(await readErrorMessage(response, 'Failed to create church'));
       }
 
       return response.json();
@@ -246,8 +245,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to delete union');
+        throw new Error(await readErrorMessage(response, 'Failed to delete union'));
       }
     } catch (error) {
       console.error('Error deleting union:', error);
@@ -264,8 +262,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to delete conference');
+        throw new Error(await readErrorMessage(response, 'Failed to delete conference'));
       }
     } catch (error) {
       console.error('Error deleting conference:', error);
@@ -282,8 +279,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to delete church');
+        throw new Error(await readErrorMessage(response, 'Failed to delete church'));
       }
     } catch (error) {
       console.error('Error deleting church:', error);
@@ -349,8 +345,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create role');
+        throw new Error(await readErrorMessage(response, 'Failed to create role'));
       }
 
       return response.json();
@@ -389,8 +384,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to delete role');
+        throw new Error(await readErrorMessage(response, 'Failed to delete role'));
       }
     } catch (error) {
       console.error('Error deleting role:', error);
@@ -407,8 +401,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to reset system role');
+        throw new Error(await readErrorMessage(response, 'Failed to reset system role'));
       }
 
       const result = await response.json();
@@ -448,8 +441,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to assign union role');
+        throw new Error(await readErrorMessage(response, 'Failed to assign union role'));
       }
 
       return response.json();
@@ -469,8 +461,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to assign conference role');
+        throw new Error(await readErrorMessage(response, 'Failed to assign conference role'));
       }
 
       return response.json();
@@ -490,8 +481,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to assign church role');
+        throw new Error(await readErrorMessage(response, 'Failed to assign church role'));
       }
 
       return response.json();
