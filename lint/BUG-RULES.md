@@ -36,7 +36,7 @@ Bugs no static rule can catch, with the test that covers them.
 
 | Bug | Test | Fix commit |
 |---|---|---|
-| None yet. | | |
+| Team types are one catalogue for every union, and the API lets only a super admin edit or delete one (acs-backend `routes/teamTypes.js`, `requireSuperAdmin`). The list's row menu (Edit, Retire) and the detail page's "Amend Record" showed for everyone, so a conference admin clicked into a 403. Both now show only when `hasPermission('*')`. No static rule can tell which button the API will refuse. | `src/app/team-types/teamTypesSuperAdminOnly.test.tsx` | pending (fix/rbac-ui-gates) |
 
 ## Adding a rule (do this with every bug fix)
 
