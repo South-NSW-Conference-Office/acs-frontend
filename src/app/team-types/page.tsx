@@ -24,7 +24,10 @@ export default function TeamTypesPage() {
    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
    const [bulkDeleting, setBulkDeleting] = useState(false);
    const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
-   const { user } = usePermissions();
+   const { user, hasPermission } = usePermissions();
+   // The catalogue is shared by every union, so the API lets only a super admin
+   // edit or delete a type (routes/teamTypes.js, requireSuperAdmin).
+   const isSuperAdmin = hasPermission('*');
 
    const loadTeamTypes = useCallback(async () => {
       if (!user?.id) {
@@ -407,8 +410,8 @@ export default function TeamTypesPage() {
                                     onClick={(e) => e.stopPropagation()}
                                  >
                                     <RowActionsMenu actions={[
-                                       { label: 'Edit', onClick: () => { setEditingTeamType(teamType); setEditModalOpen(true); } },
-                                       { label: 'Retire', onClick: () => { setTeamTypeToDelete(teamType); setDeleteModalOpen(true); }, variant: 'danger' },
+                                       { label: 'Edit', hidden: !isSuperAdmin, onClick: () => { setEditingTeamType(teamType); setEditModalOpen(true); } },
+                                       { label: 'Retire', hidden: !isSuperAdmin, onClick: () => { setTeamTypeToDelete(teamType); setDeleteModalOpen(true); }, variant: 'danger' },
                                     ]} />
                                  </td>
                               </tr>
