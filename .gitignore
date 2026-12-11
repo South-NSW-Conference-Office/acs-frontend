@@ -43,8 +43,6 @@ yarn-error.log*
 
 # Test files are tracked. `node lint/checks.mjs tests-tracked` fails if a pattern here hides one.
 
-# vercel
-.vercel
 
 # typescript
 *.tsbuildinfo

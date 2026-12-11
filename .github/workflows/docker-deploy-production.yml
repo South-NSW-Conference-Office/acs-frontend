@@ -9,13 +9,9 @@
 # acs-frontend (admin) — CI/CD (Production)
 #
 # Builds the production image (NEXT_PUBLIC_API_BASE_URL pointing at
-# api.communityservices.org.au, the live morpheus backend) and deploys it to
-# snswserver as `acs-frontend`, joining the shared nginx-proxy for
-# admin.communityservices.org.au — in PARALLEL with the existing Vercel
-# deployment, which still owns the live DNS for that name. This target only
-# becomes the real site once DNS is manually flipped from Vercel to
-# snswserver's public IP (107.155.65.229); until then this is a warm standby,
-# reachable only via a Host-header request straight to that IP.
+# api.communityservices.org.au, which forwards to the backend on the Google
+# Cloud VM). snswserver pulls it and runs it as `acs-frontend`, the live
+# admin.communityservices.org.au behind Cloudflare. Vercel is not used.
 # -----------------------------------------------------------------------------
 
 name: Build and Deploy Docker (Production)
