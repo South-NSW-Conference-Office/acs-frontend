@@ -36,12 +36,12 @@ export default function RoleLimits() {
   const fetchRoleLimits = async () => {
     try {
       const response = await fetch('/api/admin/role-limits');
-      if (!response.ok) throw new Error('Failed to fetch role limits');
+      if (!response.ok) throw new Error(await readErrorMessage(response, 'Failed to fetch role limits'));
       
       const data = await response.json();
       setRoleLimits(data);
     } catch (error) {
-      setError('Failed to load role limits');
+      setError(error instanceof Error ? error.message : 'Failed to load role limits');
       console.error('Error fetching role limits:', error);
     } finally {
       setLoading(false);

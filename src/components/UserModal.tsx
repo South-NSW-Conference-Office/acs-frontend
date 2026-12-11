@@ -9,6 +9,7 @@ import { rbacService } from '@/lib/rbac';
 import { HierarchicalService } from '@/lib/hierarchicalService';
 import { X, Plus, Loader2 } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/config';
+import { readErrorMessage } from '@/lib/errorMessage';
 
 interface UserModalProps {
    isOpen: boolean;
@@ -258,7 +259,7 @@ export default function UserModal({
             );
 
             if (!response.ok) {
-               throw new Error('Failed to update user information');
+               throw new Error(await readErrorMessage(response, 'Failed to update user information'));
             }
 
             // Handle role assignments - remove existing ones not in new list, add new ones
@@ -277,7 +278,7 @@ export default function UserModal({
                   });
 
                   if (!stillAssigned) {
-                     await fetch(
+                     const removed = await fetch(
                         `${API_BASE_URL}/api/users/${user._id}/roles/${existingEntityId}`,
                         {
                            method: 'DELETE',
@@ -287,6 +288,9 @@ export default function UserModal({
                            credentials: 'include',
                         }
                      );
+                     if (!removed.ok) {
+                        throw new Error(await readErrorMessage(removed, 'Failed to remove a role'));
+                     }
                   }
                }
             }
@@ -312,7 +316,7 @@ export default function UserModal({
                });
 
                if (!alreadyExists) {
-                  await fetch(
+                  const assigned = await fetch(
                      `${API_BASE_URL}/api/users/${user._id}/roles`,
                      {
                         method: 'POST',
@@ -327,6 +331,9 @@ export default function UserModal({
                         }),
                      }
                   );
+                  if (!assigned.ok) {
+                     throw new Error(await readErrorMessage(assigned, 'Failed to give a role'));
+                  }
                }
             }
          } else {
@@ -343,65 +350,51 @@ export default function UserModal({
                   body: JSON.stringify(userData),
                }
             );
+            if (!response.ok) {
+               throw new Error(await readErrorMessage(response, 'Failed to create user'));
+            }
          }
 
-         if (response.ok) {
-            let savedUser;
-            
-            if (user) {
-               // For user updates, we need to fetch the updated user data since we made separate API calls
-               const updatedUserResponse = await fetch(
-                  `${API_BASE_URL}/api/users/${user._id}`,
-                  {
-                     method: 'GET',
-                     headers: {
-                        Authorization: `Bearer ${localStorage.getItem('token')}`,
-                     },
-                     credentials: 'include',
-                  }
-               );
-               
-               if (updatedUserResponse.ok) {
-                  savedUser = await updatedUserResponse.json();
-               } else {
-                  // Fallback to original user data if fetch fails
-                  savedUser = user;
-                  console.warn('Failed to fetch updated user data, using original');
+         let savedUser;
+         
+         if (user) {
+            // For user updates, we need to fetch the updated user data since we made separate API calls
+            const updatedUserResponse = await fetch(
+               `${API_BASE_URL}/api/users/${user._id}`,
+               {
+                  method: 'GET',
+                  headers: {
+                     Authorization: `Bearer ${localStorage.getItem('token')}`,
+                  },
+                  credentials: 'include',
                }
-            } else {
-               // For new users, use the response from the create endpoint
-               savedUser = await response.json();
-            }
-
-            // Ensure both _id and id are present for compatibility
-            if (savedUser._id && !savedUser.id) {
-               savedUser.id = savedUser._id;
-            } else if (savedUser.id && !savedUser._id) {
-               savedUser._id = savedUser.id;
-            }
-
-            onSave(savedUser, !!user);
-         } else {
-            const errorText = await response.text();
-
-            let error;
-            try {
-               error = JSON.parse(errorText);
-            } catch {
-               error = { message: errorText || 'Unknown error' };
-            }
-
-            toast.error(
-               user ? 'Failed to update user' : 'Failed to create user',
-               error.message ||
-                  `HTTP ${response.status}: ${response.statusText}`
             );
+            
+            if (updatedUserResponse.ok) {
+               savedUser = await updatedUserResponse.json();
+            } else {
+               // Fallback to original user data if fetch fails
+               savedUser = user;
+               console.warn('Failed to fetch updated user data, using original');
+            }
+         } else {
+            // For new users, use the response from the create endpoint
+            savedUser = await response.json();
          }
+
+         // Ensure both _id and id are present for compatibility
+         if (savedUser._id && !savedUser.id) {
+            savedUser.id = savedUser._id;
+         } else if (savedUser.id && !savedUser._id) {
+            savedUser._id = savedUser.id;
+         }
+
+         onSave(savedUser, !!user);
       } catch (error) {
          console.error('Error saving user:', error);
          toast.error(
             user ? 'Failed to update user' : 'Failed to create user',
-            'An unexpected error occurred'
+            error instanceof Error ? error.message : 'An unexpected error occurred'
          );
       } finally {
          setLoading(false);

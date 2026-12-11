@@ -206,12 +206,67 @@ export const permissionKeyViaParser = {
   },
 };
 
+// Inside `if (!response.ok) ...`: is this node in the branch that runs when the request failed?
+const inFailedBranch = (node) => {
+  let child = node;
+  for (let ancestor = node.parent; ancestor && !isFunction(ancestor); child = ancestor, ancestor = ancestor.parent) {
+    if (ancestor.type === "IfStatement" && ancestor.consequent === child && isNotOk(ancestor.test)) return true;
+  }
+  return false;
+};
+
+const isFixedText = (node) => node?.type === "Literal" || node?.type === "TemplateLiteral";
+
+export const refusalMessageShown = {
+  meta: {
+    type: "problem",
+    docs: doc("pending (fix/admin-refusal-messages)", "When the API refuses a request, its message reaches the person, read with readErrorMessage."),
+    messages: {
+      fixed:
+        "The API says why it refused (\"You cannot give permissions you do not hold: ...\", \"Role quota exceeded for ...\"), and a fixed text hides it: saving a role showed only \"Failed to update role\". Use `throw new Error(await readErrorMessage(response, 'Failed to ...'))` from '@/lib/errorMessage'.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      ThrowStatement(node) {
+        const thrown = node.argument;
+        if (thrown?.type !== "NewExpression" || thrown.callee.type !== "Identifier" || thrown.callee.name !== "Error") return;
+        if (isFixedText(thrown.arguments[0]) && inFailedBranch(node)) context.report({ node, messageId: "fixed" });
+      },
+    };
+  },
+};
+
+export const fetchReplyChecked = {
+  meta: {
+    type: "problem",
+    docs: doc("pending (fix/admin-refusal-messages)", "Every fetch reply is kept and its `ok` checked."),
+    messages: {
+      dropped:
+        "This fetch's reply is thrown away, so a refusal (403/400) looks like success: the user editor reported a refused role change as saved. Keep the reply and check it: `const response = await fetch(...); if (!response.ok) throw new Error(await readErrorMessage(response, 'Failed to ...'));`.",
+    },
+    schema: [],
+  },
+  create(context) {
+    const isFetch = (node) => node?.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "fetch";
+    return {
+      ExpressionStatement(node) {
+        const value = node.expression.type === "AwaitExpression" ? node.expression.argument : node.expression;
+        if (isFetch(value)) context.report({ node, messageId: "dropped" });
+      },
+    };
+  },
+};
+
 const rules = {
   "api-base-from-config": apiBaseFromConfig,
   "error-body-parsed-safely": errorBodyParsedSafely,
   "search-params-in-suspense": searchParamsInSuspense,
   "permission-check-via-grants": permissionCheckViaGrants,
   "permission-key-via-parser": permissionKeyViaParser,
+  "refusal-message-shown": refusalMessageShown,
+  "fetch-reply-checked": fetchReplyChecked,
 };
 
 export const plugin = { meta: { name: "eslint-plugin-acs", version: "1.0.0" }, rules };
