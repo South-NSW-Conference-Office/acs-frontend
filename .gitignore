@@ -40,7 +40,6 @@ yarn-error.log*
 
 # claude files
 .claude
-CLAUDE.md
 
 # Test files are tracked. `node lint/checks.mjs tests-tracked` fails if a pattern here hides one.
 
