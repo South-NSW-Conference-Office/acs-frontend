@@ -25,9 +25,11 @@ describe('hierarchyUtils', () => {
     it('should parse valid hierarchy paths', () => {
       const segments = parseHierarchyPath('union123/conf456/church789');
       expect(segments).toHaveLength(3);
-      expect(segments[0]).toEqual({ id: 'union123', level: 1, type: 'conference' });
-      expect(segments[1]).toEqual({ id: 'conf456', level: 2, type: 'church' });
-      expect(segments[2]).toEqual({ id: 'church789', level: 3, type: 'team' });
+      // The backend builds paths as union/conference/church/team_x (models/Conference.js,
+      // Church.js, Team.js), so a segment's position names its type.
+      expect(segments[0]).toEqual({ id: 'union123', level: 1, type: 'union' });
+      expect(segments[1]).toEqual({ id: 'conf456', level: 2, type: 'conference' });
+      expect(segments[2]).toEqual({ id: 'church789', level: 3, type: 'church' });
     });
 
     it('should handle team and service prefixed segments', () => {
@@ -186,8 +188,8 @@ describe('hierarchyUtils', () => {
 
   describe('formatHierarchyPath', () => {
     it('should format hierarchy paths for display', () => {
-      expect(formatHierarchyPath('union1/conf2/church3')).toBe('conference:union1 > church:conf2 > team:church3');
-      expect(formatHierarchyPath('union1/conf2/church3/team_abc')).toBe('conference:union1 > church:conf2 > team:church3 > team:team_abc');
+      expect(formatHierarchyPath('union1/conf2/church3')).toBe('union:union1 > conference:conf2 > church:church3');
+      expect(formatHierarchyPath('union1/conf2/church3/team_abc')).toBe('union:union1 > conference:conf2 > church:church3 > team:team_abc');
       expect(formatHierarchyPath('')).toBe('');
     });
   });
