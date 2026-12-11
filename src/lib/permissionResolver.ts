@@ -1,4 +1,5 @@
 import { HierarchyLevel, isInSubtree, getParentPath } from './hierarchyUtils';
+import { grants } from './permissions';
 
 export interface User {
   id: string;
@@ -280,15 +281,7 @@ export class PermissionResolver {
   private hasPermission(user: User, permission: string): boolean {
     if (!user.permissions) return false;
 
-    // Check for wildcard
-    if (user.permissions.includes('*')) return true;
-
-    // Check exact permission
-    if (user.permissions.includes(permission)) return true;
-
-    // Check resource wildcard
-    const [resource] = permission.split('.');
-    if (user.permissions.includes(`${resource}.*`)) return true;
+    if (grants(user.permissions, permission)) return true;
 
     // Check team role permissions
     // TODO: Implement team-based permission checking

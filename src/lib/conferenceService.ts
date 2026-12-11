@@ -9,6 +9,7 @@ import {
   UpdateConferenceData,
   ConferenceListParams,
 } from '../types/hierarchy';
+import { readErrorMessage } from './errorMessage';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -111,8 +112,7 @@ export class ConferenceService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       const result: ConferenceResponse = await response.json();
@@ -138,8 +138,7 @@ export class ConferenceService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       const result: ConferenceResponse = await response.json();
@@ -164,8 +163,7 @@ export class ConferenceService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();
@@ -281,8 +279,7 @@ export class ConferenceService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(await readErrorMessage(response));
       }
 
       return await response.json();

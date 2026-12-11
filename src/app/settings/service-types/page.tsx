@@ -9,6 +9,7 @@ import ServiceTypeModal from '@/components/ServiceTypeModal';
 import { useToast } from '@/contexts/ToastContext';
 import { RowActionsMenu } from '@/components/RowActionsMenu';
 import AdminLayout from '@/components/AdminLayout';
+import { grants } from '@/lib/permissions';
 
 export default function ServiceTypesPage() {
    const { permissions } = usePermissions();
@@ -130,7 +131,7 @@ export default function ServiceTypesPage() {
       );
    });
 
-   const hasPermission = permissions?.includes('manage_service_types') || permissions?.includes('*');
+   const hasPermission = grants(permissions, 'manage_service_types');
    if (!hasPermission) {
       return (
          <AdminLayout title="Service Types" hideTitle={true} hideHeader={true}>

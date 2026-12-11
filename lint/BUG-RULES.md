@@ -1,0 +1,71 @@
+# Bug rules: every fixed bug becomes a lint rule
+
+Each rule here stops a bug we already shipped and fixed. `npm run guards` runs them all,
+and the Guards check runs the same command on every PR.
+
+**Fixing a bug? Add its rule in the same PR.** See "Adding a rule" below.
+
+## How it fits together
+
+| Piece | What it does |
+|---|---|
+| `lint/rules.mjs` | The ESLint rules (plugin `acs`). Plain JS, no installs. `ruleConfig` turns every rule on as an error. |
+| `lint/rules.test.mjs` | Each rule's before-fix code must fail and its after-fix code must pass (`npm run test:guards`). |
+| `lint/checks.mjs` | Checks ESLint can't express, one table (`CHECKS`). `npm run check` runs them all, `node lint/checks.mjs <name>` runs one. |
+| `lint/checks.test.mjs` | Each check fails on a temp folder that has its bug and passes on one without it. |
+| `eslint.config.mjs` | Turns the rules on, and turns a rule off for the one file allowed to do the thing it stops. |
+| `eslint-suppressions.json` | Hits that already existed when a rule landed. They are allowed; any new hit fails. |
+
+## The register
+
+| Rule | Bug it stops | Fix commit(s) |
+|---|---|---|
+| `api-base-from-config` | With `NEXT_PUBLIC_API_BASE_URL` unset, every request went to `/undefined/api/...` and login failed with "Login failed (404)". A second fallback pointed at port 5001 while the backend listens on 5000. Flags `process.env.NEXT_PUBLIC_API_BASE_URL` anywhere but `src/lib/config.ts` (and tests); import `API_BASE_URL` from `@/lib/config`. | 4feb4ed (port), cc930ae (PR #10, call sites) |
+| `error-body-parsed-safely` | A 401, 403, 413 or 502 with an HTML or empty body made `response.json()` throw, so people saw "Unexpected token <" instead of the real error. Flags `.json()` with no `.catch` inside `if (!response.ok) { ... }`; use `throw new Error(await readErrorMessage(response, 'Failed to ...'))` from `src/lib/errorMessage.ts`, which gives the API's `message` or `error`, else the fallback plus the status. | 4feb4ed (teamImageService), 60e216b (helper, 51 call sites) |
+| `search-params-in-suspense` | The build failed on /teams with "useSearchParams() should be wrapped in a suspense boundary". Flags `useSearchParams()` called in the default export of a `src/app/**/page.tsx`; move it into a child component wrapped in `<Suspense>`. | 69ec86f |
+| `permission-check-via-grants` | The panel had seven copies of "does this permission list allow X?" (AuthService, the permission context, the menu hook, the menu config, the permission resolver, the role editor, the role modal). They disagreed: only two knew that `services.manage` covers `services.create`, so the "Inscribe New Ministry" button vanished for church admins the API would have served (f7b11f9 fixed two copies "identically" and left five); some counted `'all'` as everything and some did not, so Settings stayed hidden for `'all'`. Every copy re-spells the wildcard test, so the rule flags `.includes('*')`, `.includes('all')`, `` .includes(`${resource}.*`) ``, `.indexOf('*')` and `=== '*'`. Use `grants()` or `hasFullAccess()` from `src/lib/permissions.ts`. Test: `src/lib/permissions.test.ts`. | f7b11f9, pending (claude/one-permission-check) |
+| tsc: the service page's `teamId` type has `category`, not `type` (`src/app/services/[id]/page.tsx`) | The service page's "Team Type" row never showed: it read `teamId.type`, which the API never sends (a team has `category`). The creator and editor types also named `firstName`/`lastName`, which the API never sends (a user has `name`). Not a lint rule: the types now match the API, so reading the old fields fails the build. | this branch |
+| `checks.mjs tests-tracked` | `.gitignore` listed `*.test.*`, so test files never reached git or CI; `/test` and `/tests` were still listed. Fails when `.gitignore` hides a sample test path. | 45e54a0 (`*.test.*`), pending (`/test`, `/tests`) |
+| `checks.mjs deploy-never-cancels` | The production deploy set `cancel-in-progress: true`, so a second merge cancelled a running deploy halfway. Fails on that setting in any workflow whose name has "deploy". | pending (claude/guards-ci) |
+| `checks.mjs ci-runner-safe` | Guards and CI tests can run on the morpheus runner (the `CI_RUNNER` variable), which runs PR code. Fails when `guards.yml` or `test.yml` uses a secret other than `GITHUB_TOKEN`, a deploy environment, write permission or the npm cache, or when another workflow names the runner. Copied from login-adventistbot `self-hosted-runner`. | pending (claude/guards-ci) |
+
+## Regression tests instead
+
+Bugs no static rule can catch, with the test that covers them.
+
+| Bug | Test | Fix commit |
+|---|---|---|
+| None yet. | | |
+
+## Adding a rule (do this with every bug fix)
+
+1. Write the rule in `lint/rules.mjs`. Put the fix commit in `docs.url` and name the right
+   helper or fix in the message.
+2. Add it to the `rules` map at the bottom of that file. `ruleConfig` then turns it on.
+3. If the fix created a helper, turn the rule off for the helper's file in `eslint.config.mjs`.
+4. Add the before-fix code as `invalid` and the after-fix code as `valid` in
+   `lint/rules.test.mjs`. Run `npm run test:guards`.
+5. Run `npm run lint`. If old code still has the pattern, fix it, or run
+   `npx eslint . --suppress-rule acs/<rule>` to list it in `eslint-suppressions.json`.
+   Read the hits first; never suppress a rule wholesale without reading them.
+6. Add a row to the register above.
+
+A check ESLint can't express goes in the `CHECKS` table in `lint/checks.mjs`, with a
+self-test in `lint/checks.test.mjs`.
+
+If a bug can't be caught statically, say so in the PR and add a regression test instead,
+listed under "Regression tests instead". A bug a person could see in the browser also gets
+a test that fails before the fix and passes after.
+
+## Old hits
+
+`eslint-suppressions.json` lists the hits that existed when each rule landed. It only
+shrinks. When you fix a suppressed hit, run `npx eslint . --prune-suppressions` so the count
+goes down; until you do, `npm run lint` fails with "There are suppressions left that do not
+occur anymore". Never add to the file to make a new hit pass. Fix the code.
+
+Left as of 60e216b: 31 `acs/api-base-from-config` hits in 21 files, which open PR #10
+removes. `acs/error-body-parsed-safely` has none left.
+
+`next build` lints through ESLint's API, which ignores this file, so the build skips lint
+(`eslint.ignoreDuringBuilds` in `next.config.ts`). `npm run lint` is the lint gate.
