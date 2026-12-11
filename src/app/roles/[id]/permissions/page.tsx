@@ -10,6 +10,7 @@ import { Role } from '@/types/rbac';
 import { PermissionCategory } from '@/components/PermissionCategory';
 import { PermissionBreadcrumb } from '@/components/PermissionBreadcrumb';
 import { usePermissions } from '@/contexts/HierarchicalPermissionContext';
+import { grants, hasFullAccess } from '@/lib/permissions';
 
 interface Permission {
   key: string;
@@ -162,25 +163,7 @@ export default function RolePermissionsPage() {
     }
   };
 
-  const roleHasPermission = (permission: string): boolean => {
-    // Check for wildcard
-    if (rolePermissions.includes('*') || rolePermissions.includes('all')) {
-      return true;
-    }
-    
-    // Check exact match
-    if (rolePermissions.includes(permission)) {
-      return true;
-    }
-    
-    // Check resource wildcard (e.g., 'users.*' matches 'users.create')
-    const [resource] = permission.split('.');
-    if (rolePermissions.includes(`${resource}.*`)) {
-      return true;
-    }
-    
-    return false;
-  };
+  const roleHasPermission = (permission: string): boolean => grants(rolePermissions, permission);
 
   const togglePermission = async (permission: string) => {
     if (role?.isSystem && !isSuperAdmin) return;
@@ -423,7 +406,7 @@ export default function RolePermissionsPage() {
           )}
 
           {/* Wildcard Permission Notice */}
-          {(rolePermissions.includes('*') || rolePermissions.includes('all')) && (
+          {hasFullAccess(rolePermissions) && (
             <div className="bg-gray-50 border border-gray-200 rounded-md p-4">
               <div>
                 <h3 className="text-sm font-medium text-gray-900">
