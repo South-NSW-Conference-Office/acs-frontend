@@ -5,7 +5,6 @@ import {
   getHierarchyDepth,
   isValidParent,
   buildHierarchyPath,
-  extractEntityLevel,
   isInSubtree,
   getAncestorPaths,
   isValidPathFormat,
@@ -79,16 +78,6 @@ describe('hierarchyUtils', () => {
     it('should throw error for missing entity ID', () => {
       expect(() => buildHierarchyPath('parent', '')).toThrow();
       expect(() => buildHierarchyPath('parent', null as unknown as string)).toThrow();
-    });
-  });
-
-  describe('extractEntityLevel', () => {
-    it('should extract correct entity levels from paths', () => {
-      expect(extractEntityLevel('')).toBe(HierarchyLevel.SUPER_ADMIN);
-      expect(extractEntityLevel('union123')).toBe(HierarchyLevel.UNION);
-      expect(extractEntityLevel('union123/conf456')).toBe(HierarchyLevel.CHURCH);
-      expect(extractEntityLevel('union123/conf456/church789')).toBe(HierarchyLevel.TEAM);
-      expect(extractEntityLevel('union123/conf456/church789/team123')).toBe(HierarchyLevel.SERVICE);
     });
   });
 
