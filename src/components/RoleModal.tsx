@@ -132,7 +132,7 @@ export default function RoleModal({
       console.error('Error saving role:', error);
       toast.error(
         role ? 'Failed to update role' : 'Failed to create role',
-        'An unexpected error occurred'
+        error instanceof Error ? error.message : 'An unexpected error occurred'
       );
     } finally {
       setLoading(false);

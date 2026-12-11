@@ -59,7 +59,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch unions');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch unions'));
       }
 
       const result = await response.json();
@@ -82,7 +82,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch conferences');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch conferences'));
       }
 
       const result = await response.json();
@@ -105,7 +105,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch churches');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch churches'));
       }
 
       const result = await response.json();
@@ -186,7 +186,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update union');
+        throw new Error(await readErrorMessage(response, 'Failed to update union'));
       }
 
       return response.json();
@@ -206,7 +206,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update conference');
+        throw new Error(await readErrorMessage(response, 'Failed to update conference'));
       }
 
       return response.json();
@@ -226,7 +226,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update church');
+        throw new Error(await readErrorMessage(response, 'Failed to update church'));
       }
 
       return response.json();
@@ -302,7 +302,7 @@ class RBACService {
         if (response.status === 404) {
           return []; // Return empty array if no roles found
         }
-        throw new Error('Failed to fetch roles');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch roles'));
       }
 
       const result = await response.json();
@@ -324,7 +324,7 @@ class RBACService {
         if (response.status === 404) {
           return []; // Return empty array if no system roles found
         }
-        throw new Error('Failed to fetch system roles');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch system roles'));
       }
 
       const result = await response.json();
@@ -365,7 +365,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update role');
+        throw new Error(await readErrorMessage(response, 'Failed to update role'));
       }
 
       return response.json();
@@ -421,7 +421,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch user roles');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch user roles'));
       }
 
       return response.json();
@@ -503,7 +503,7 @@ class RBACService {
       );
 
       if (!response.ok) {
-        throw new Error('Failed to revoke union role');
+        throw new Error(await readErrorMessage(response, 'Failed to revoke union role'));
       }
 
       return response.json();
@@ -525,7 +525,7 @@ class RBACService {
       );
 
       if (!response.ok) {
-        throw new Error('Failed to revoke conference role');
+        throw new Error(await readErrorMessage(response, 'Failed to revoke conference role'));
       }
 
       return response.json();
@@ -547,7 +547,7 @@ class RBACService {
       );
 
       if (!response.ok) {
-        throw new Error('Failed to revoke church role');
+        throw new Error(await readErrorMessage(response, 'Failed to revoke church role'));
       }
 
       return response.json();
@@ -573,7 +573,7 @@ class RBACService {
       );
 
       if (!response.ok) {
-        throw new Error('Failed to fetch user permissions');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch user permissions'));
       }
 
       return response.json();
@@ -592,13 +592,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        if (response.status === 403) {
-          throw new Error('You do not have permission to access this user');
-        }
-        if (response.status === 404) {
-          throw new Error('User not found');
-        }
-        throw new Error('Failed to fetch user');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch user'));
       }
 
       return response.json();
@@ -617,7 +611,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch users');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch users'));
       }
 
       const data = await response.json();
@@ -639,7 +633,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch permissions');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch permissions'));
       }
 
       const result = await response.json();
@@ -659,7 +653,7 @@ class RBACService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch permissions for role');
+        throw new Error(await readErrorMessage(response, 'Failed to fetch permissions for role'));
       }
 
       const result = await response.json();

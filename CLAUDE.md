@@ -41,6 +41,8 @@ on every PR.
 | Each fixed bug stays fixed (register: `lint/BUG-RULES.md`) | `npm run lint` (plugin `acs`, `lint/rules.mjs`) |
 | Only `src/lib/config.ts` reads the API base URL | `acs/api-base-from-config` |
 | A failed response's error is read with `readErrorMessage` (`src/lib/errorMessage.ts`) | `acs/error-body-parsed-safely` |
+| The user, role and team-member screens show the API's refusal message, never a fixed text | `acs/refusal-message-shown` |
+| A fetch's reply is kept and its `ok` checked | `acs/fetch-reply-checked` |
 | A page calls `useSearchParams()` only inside `<Suspense>` | `acs/search-params-in-suspense` |
 | Permission checks go through `grants()` / `hasFullAccess()` in `src/lib/permissions.ts`, which match the API | `acs/permission-check-via-grants`, `src/lib/permissions.test.ts` |
 | The types check | `npm run typecheck` |
