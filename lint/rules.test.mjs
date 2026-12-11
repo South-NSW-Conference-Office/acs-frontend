@@ -114,3 +114,33 @@ tester.run("search-params-in-suspense", plugin.rules["search-params-in-suspense"
     },
   ],
 });
+
+tester.run("permission-check-via-grants", plugin.rules["permission-check-via-grants"], {
+  valid: [
+    "import { grants } from '@/lib/permissions'; const ok = grants(permissions, 'services.create');",
+    "const full = hasFullAccess(user.permissions);",
+    // Membership in a list being edited is not a permission check.
+    "const enabled = rolePermissions.includes(permission);",
+    // Filters use 'all' all the time.
+    "if (standingFilter !== 'all') return false;",
+    "const status = statusFilter !== 'all' ? statusFilter : undefined;",
+  ],
+  invalid: [
+    // src/lib/auth.ts and the permission context before f7b11f9's follow-up
+    {
+      code: "if (userPermissions.includes('*') || userPermissions.includes('all')) return true;",
+      errors: [{ messageId: "copy" }, { messageId: "copy" }],
+    },
+    { code: "if (permissions.includes(`${resource}.*`)) return true;", errors: [{ messageId: "copy" }] },
+    // src/config/menuConfig.ts and the service-types page
+    {
+      code: "const ok = context.permissions.includes('*') || context.permissions.includes('manage_service_types');",
+      errors: [{ messageId: "copy" }],
+    },
+    { code: "const ok = permissions?.includes('manage_service_types') || permissions?.includes('*');", errors: [{ messageId: "copy" }] },
+    // Other spellings of the same copy.
+    { code: "const isAdmin = perms.indexOf('*') !== -1;", errors: [{ messageId: "copy" }] },
+    { code: "const isAdmin = perms.some((p) => p === '*');", errors: [{ messageId: "copy" }] },
+    { code: "const ok = perms.includes(resource + '.*') || perms.includes(`users.*`);", errors: [{ messageId: "copy" }, { messageId: "copy" }] },
+  ],
+});
