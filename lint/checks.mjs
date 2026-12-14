@@ -176,6 +176,24 @@ function findDockerfilesIgnoringLock(repoRoot) {
   return problems;
 }
 
+// A connection string with its password inline hands it to everyone who reads the repo, its
+// history or an image built from it. A placeholder (<password>, ${MONGO_PASSWORD}, CHANGEME) is fine.
+// Problems name the file and line only, never the password.
+const INLINE_PASSWORD = /\b(mongodb(?:\+srv)?|postgres(?:ql)?|rediss?|amqps?|smtps?):\/\/[^\s:@/'"`]*:([^\s@/'"`]+)@/gi;
+const PLACEHOLDER = /^(?:<[^<>]*>|\$\{?\w+\}?|\*+|change_?me)$/i;
+
+function findInlinePasswords(repoRoot) {
+  const problems = [];
+  for (const file of repoFiles(repoRoot)) {
+    const text = readFileSync(path.join(repoRoot, file), "utf8");
+    if (text.includes("\0")) continue;
+    for (const hit of text.matchAll(INLINE_PASSWORD)) {
+      if (!PLACEHOLDER.test(hit[2])) problems.push(`${file}:${lineOf(text, hit.index)} holds the password of a ${hit[1]}:// address`);
+    }
+  }
+  return problems;
+}
+
 export const CHECKS = [
   {
     name: "tests-tracked",
@@ -212,6 +230,12 @@ export const CHECKS = [
     bug: "The public site's Dockerfile copied only package.json and ran npm install, so production images got dependency versions nothing tested.",
     fix: "COPY package.json package-lock.json ./ and then RUN npm ci; npm install -g of a tool is fine",
     run: findDockerfilesIgnoringLock,
+  },
+  {
+    name: "no-inline-passwords",
+    bug: "A backend migration held the MongoDB Atlas user and password, in git and in every backend image.",
+    fix: "read the address from the environment, and change the password: git history and built images keep it",
+    run: findInlinePasswords,
   },
 ];
 
