@@ -54,6 +54,7 @@ on every PR.
 | Third-party actions are pinned to a commit, with the tag in a comment | `node lint/checks.mjs actions-pinned` |
 | A Dockerfile copies `package-lock.json` and installs with `npm ci` | `node lint/checks.mjs dockerfile-uses-lock` |
 | No tracked file holds a database or mail password | `node lint/checks.mjs no-inline-passwords` |
+| No workflow reads a credential from a variable (variables are printed in the public run log) | `node lint/checks.mjs no-credential-vars` |
 | The release bot merges only a release PR it opened, from this repo, whose head is on `staging` | `lint/release-to-main.test.mjs` |
 | Unit tests and the production build pass | `npm test`, `npm run build` (the CI tests check) |
 
