@@ -144,6 +144,38 @@ function findUnpinnedActions(repoRoot) {
   );
 }
 
+// Tracked files plus new ones git would add, so a check sees a file before its first commit.
+function repoFiles(repoRoot) {
+  const output = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: repoRoot, encoding: "utf8" });
+  return [...new Set(output.split("\0"))].filter((file) => file && existsSync(path.join(repoRoot, file)));
+}
+
+// npm install resolves versions afresh and ignores package-lock.json; npm ci installs exactly the lock.
+function findDockerfilesIgnoringLock(repoRoot) {
+  const problems = [];
+  for (const file of repoFiles(repoRoot).filter((name) => /(^|\/)Dockerfile[^/]*$|\.dockerfile$/i.test(name))) {
+    let lockCopied = false;
+    let inRun = false;
+    readFileSync(path.join(repoRoot, file), "utf8")
+      .split(/\r?\n/)
+      .forEach((line, index) => {
+        if (/^\s*COPY\s+(?:--\S+\s+)*(?:.*\bpackage-lock\.json\b|\.\/?\s)/i.test(line)) lockCopied = true;
+        inRun = inRun || /^\s*RUN\s/i.test(line);
+        if (inRun) {
+          for (const command of line.split(/&&|\|\||;/)) {
+            if (/\bnpm\s+(install|i|add|update)\b/.test(command) && !/\s(-g|--global)\b/.test(command)) {
+              problems.push(`${file}:${index + 1} installs with npm install, which ignores package-lock.json, so the image gets versions nothing tested`);
+            } else if (/\bnpm\s+ci\b/.test(command) && !lockCopied) {
+              problems.push(`${file}:${index + 1} runs npm ci before package-lock.json is copied in`);
+            }
+          }
+        }
+        inRun = inRun && /\\\s*$/.test(line);
+      });
+  }
+  return problems;
+}
+
 export const CHECKS = [
   {
     name: "tests-tracked",
@@ -174,6 +206,12 @@ export const CHECKS = [
     bug: "The staging deploy handed its SSH key to appleboy/ssh-action@v1.0.3, a tag its owner can move to new code.",
     fix: "pin the tag's full commit SHA and name the tag in a comment (uses: owner/action@<sha> # v1.2.3)",
     run: findUnpinnedActions,
+  },
+  {
+    name: "dockerfile-uses-lock",
+    bug: "The public site's Dockerfile copied only package.json and ran npm install, so production images got dependency versions nothing tested.",
+    fix: "COPY package.json package-lock.json ./ and then RUN npm ci; npm install -g of a tool is fine",
+    run: findDockerfilesIgnoringLock,
   },
 ];
 
