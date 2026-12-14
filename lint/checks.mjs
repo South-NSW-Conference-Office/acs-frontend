@@ -56,8 +56,16 @@ function findCancellingDeploys(repoRoot) {
 const RUNNER_WORKFLOWS = ["guards.yml", "test.yml"];
 // Deploy workflows may run on their own self-hosted runners; only the CI runner (PR code) is limited.
 const NAMES_RUNNER = /vars\.CI_RUNNER|morpheus-ci/;
+// A workflow reads secrets and variables only inside ${{ }}, in any syntax: secrets.X, secrets['X'], toJSON(secrets).
+const inExpression = (pattern) => new RegExp(String.raw`\$\{\{(?:(?!\}\})[\s\S])*?` + pattern.source + String.raw`[\s\S]*?\}\}`, "i");
+const CREDENTIAL_NAME = /KEY|TOKEN|SECRET|PASS|CREDENTIAL/;
 const RUNNER_FORBIDDEN = [
-  [/secrets\.(?!GITHUB_TOKEN\b)\w+/, "uses a secret"],
+  [inExpression(/\bsecrets\b(?!\.GITHUB_TOKEN\b)/), "uses a secret"],
+  [/^\s*secrets:/m, "hands secrets to another workflow"],
+  [
+    inExpression(new RegExp(String.raw`\bvars\b(?!\.(?![\w-]*(?:${CREDENTIAL_NAME.source}))[\w-]+\b)`)),
+    "reads a variable that may hold a credential (only vars.<NAME> with no KEY, TOKEN, SECRET, PASS or CREDENTIAL in the name may be read)",
+  ],
   [/^\s*environment:/m, "uses a deploy environment"],
   [/pull_request_target/, "runs on pull_request_target, which hands PR code a write token"],
   [/:\s*write\b/, "asks for write permission"],
@@ -97,7 +105,7 @@ export const CHECKS = [
   {
     name: "ci-runner-safe",
     bug: "guards.yml and test.yml can run on the morpheus runner (CI_RUNNER), which runs PR code next to other work.",
-    fix: "keep secrets, deploy environments and write permissions out of guards.yml and test.yml, use cache: ${{ !vars.CI_RUNNER && 'npm' || '' }}, and name the runner in no other workflow",
+    fix: "keep secrets (in any syntax), credential variables, deploy environments and write permissions out of guards.yml and test.yml, use cache: ${{ !vars.CI_RUNNER && 'npm' || '' }}, and name the runner in no other workflow",
     run: findUnsafeRunnerWorkflows,
   },
 ];
