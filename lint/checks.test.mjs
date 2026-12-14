@@ -83,6 +83,12 @@ describe("ci-runner-safe", () => {
 
   const unsafe = {
     "a secret": safe.replace("secrets.GITHUB_TOKEN", "secrets.DEPLOY_KEY"),
+    "a secret by index": safe.replace("secrets.GITHUB_TOKEN", "secrets['RELEASE_TOKEN']"),
+    "every secret": safe.replace("secrets.GITHUB_TOKEN", "toJSON(secrets)"),
+    "secrets: inherit": safe.replace("    steps:\n", "    secrets: inherit\n    steps:\n"),
+    "a key kept in a variable": safe.replace("secrets.GITHUB_TOKEN", "vars.VPS_SSH_KEY"),
+    "a credential variable by index": safe.replace("secrets.GITHUB_TOKEN", "vars['DEPLOY_TOKEN']"),
+    "every variable": safe.replace("secrets.GITHUB_TOKEN", "toJSON(vars)"),
     "a deploy environment": safe.replace("  tests:\n", "  tests:\n    environment: production\n"),
     "write permission": safe.replace("contents: read", "contents: read\n  issues: write"),
     "pull_request_target": `on:\n  pull_request_target:\n${safe}`,
