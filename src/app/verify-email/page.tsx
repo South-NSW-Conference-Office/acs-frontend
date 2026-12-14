@@ -66,11 +66,13 @@ function VerifyEmailContent() {
 
   const checkToken = useCallback(async (verificationToken: string) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/check-verification-token/${verificationToken}`, {
-        method: 'GET',
+      // The token goes in the body: the API logs request paths.
+      const response = await fetch(`${API_BASE_URL}/api/auth/check-verification-token`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ token: verificationToken }),
       });
 
       const data = await response.json();

@@ -7,6 +7,7 @@ import AdminLayout from '@/components/AdminLayout';
 import { useToast } from '@/contexts/ToastContext';
 import { ChurchService } from '@/lib/churchService';
 import { Church, Conference, Union } from '@/types/hierarchy';
+import { safeUrl } from '@/lib/safeUrl';
 
 interface ChurchDetails {
    church: Church;
@@ -344,7 +345,7 @@ export default function ChurchDetailPage() {
                               <div className="lx-dl-row">
                                  <dt>By world&#8209;wide web</dt>
                                  <dd>
-                                    <a href={church.contact.website} target="_blank" rel="noopener noreferrer" className="lx-link">
+                                    <a href={safeUrl(church.contact.website)} target="_blank" rel="noopener noreferrer" className="lx-link">
                                        {church.contact.website.replace(/^https?:\/\//, '')}
                                        <span className="lx-ext">&nearr;</span>
                                     </a>

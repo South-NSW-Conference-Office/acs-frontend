@@ -259,6 +259,96 @@ export const fetchReplyChecked = {
   },
 };
 
+// The invitation page asked GET /api/auth/check-verification-token/${token}. The API
+// logged every request path, so each invitation token sat in its log and whoever read
+// it set the invited admin's password. A secret goes in the request body.
+const SECRET_NAME = /token|secret|password/i;
+const namesSecret = (node) => {
+  if (node.type === "Identifier") return SECRET_NAME.test(node.name);
+  if (node.type === "MemberExpression") return SECRET_NAME.test(String(propertyName(node) ?? ""));
+  return false;
+};
+
+export const secretNotInApiUrl = {
+  meta: {
+    type: "problem",
+    docs: doc("pending (fix/owasp-auth)", "A secret travels in the request body, never in a fetch URL."),
+    messages: {
+      url: "`{{name}}` is put in the URL, and the API logs URLs: an invitation token reached the log this way. Send it in the body: `fetch(url, { method: 'POST', body: JSON.stringify({ token }) })`.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (node.callee.type !== "Identifier" || node.callee.name !== "fetch") return;
+        const url = node.arguments[0];
+        if (url?.type !== "TemplateLiteral") return;
+        for (const expression of url.expressions) {
+          if (namesSecret(expression)) {
+            context.report({ node: expression, messageId: "url", data: { name: context.sourceCode.getText(expression) } });
+          }
+        }
+      },
+    };
+  },
+};
+
+// A template fixes the scheme when its text before the first ${...} starts with
+// a web address, an email, a call, or a path on this site.
+const FIXED_SAFE_START = /^(https?:\/\/|mailto:|tel:|[/#?])/i;
+
+// True when an href (or an iframe's src) can only be a URL the code chose the scheme of.
+function isSafeUrlValue(node) {
+  switch (node.type) {
+    case "Literal":
+      return true;
+    case "TemplateLiteral":
+      return node.expressions.length === 0 || FIXED_SAFE_START.test(node.quasis[0].value.cooked ?? "");
+    case "Identifier":
+      return node.name === "undefined";
+    case "CallExpression":
+      return node.callee.type === "Identifier" && node.callee.name === "safeUrl";
+    case "ConditionalExpression":
+      return isSafeUrlValue(node.consequent) && isSafeUrlValue(node.alternate);
+    case "LogicalExpression":
+      // A falsy left side of && ('' or null) carries no scheme.
+      return (node.operator === "&&" || isSafeUrlValue(node.left)) && isSafeUrlValue(node.right);
+    case "TSAsExpression":
+    case "TSNonNullExpression":
+    case "TSSatisfiesExpression":
+      return isSafeUrlValue(node.expression);
+    default:
+      return false;
+  }
+}
+
+export const linksUseSafeUrl = {
+  meta: {
+    type: "problem",
+    docs: doc("pending (fix/owasp-links)", "An href, or an iframe src, built from data goes through safeUrl()."),
+    messages: {
+      useSafeUrl:
+        "Wrap this {{attr}} in safeUrl() from src/lib/safeUrl.ts. It gives the URL back only when it opens a web page, an email, a call or a path in the panel, and undefined otherwise, so the page shows no link. A service website stored as \"javascript:...\" went straight into <a href={website}>; React 19 defused it, the public site's React 18 did not, and a click ran the stored script there (OWASP review 2026-12-14). A string, or a template whose fixed start sets the scheme (`tel:${phone}`, `/churches/${id}`), needs no wrapper.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (node.name.type !== "JSXIdentifier") return;
+        const attr = node.name.name;
+        const element = node.parent.name;
+        const isIframeSrc = attr === "src" && element.type === "JSXIdentifier" && element.name === "iframe";
+        if (attr !== "href" && !isIframeSrc) return;
+        const value = node.value?.type === "JSXExpressionContainer" ? node.value.expression : node.value;
+        if (!value || value.type === "JSXEmptyExpression" || isSafeUrlValue(value)) return;
+        context.report({ node, messageId: "useSafeUrl", data: { attr } });
+      },
+    };
+  },
+};
+
 const rules = {
   "api-base-from-config": apiBaseFromConfig,
   "error-body-parsed-safely": errorBodyParsedSafely,
@@ -267,6 +357,8 @@ const rules = {
   "permission-key-via-parser": permissionKeyViaParser,
   "refusal-message-shown": refusalMessageShown,
   "fetch-reply-checked": fetchReplyChecked,
+  "secret-not-in-api-url": secretNotInApiUrl,
+  "links-use-safe-url": linksUseSafeUrl,
 };
 
 export const plugin = { meta: { name: "eslint-plugin-acs", version: "1.0.0" }, rules };
