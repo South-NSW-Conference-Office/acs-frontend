@@ -7,6 +7,7 @@ import AdminLayout from '@/components/AdminLayout';
 import { useToast } from '@/contexts/ToastContext';
 import { ConferenceService } from '@/lib/conferenceService';
 import { Conference } from '@/types/rbac';
+import { safeUrl } from '@/lib/safeUrl';
 
 interface ConferenceDetails {
    conference: Conference;
@@ -289,7 +290,7 @@ export default function ConferenceDetailPage() {
                               <div className="lx-dl-row">
                                  <dt>By world&#8209;wide web</dt>
                                  <dd>
-                                    <a href={conference.contact.website} target="_blank" rel="noopener noreferrer" className="lx-link">
+                                    <a href={safeUrl(conference.contact.website)} target="_blank" rel="noopener noreferrer" className="lx-link">
                                        {conference.contact.website.replace(/^https?:\/\//, '')}
                                        <span className="lx-ext">&nearr;</span>
                                     </a>

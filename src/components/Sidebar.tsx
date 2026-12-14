@@ -9,6 +9,7 @@ import { MenuIcon } from './MenuIcon';
 import { useMenuAccess } from '@/hooks/useMenuAccess';
 import { useHierarchicalPermissions } from '../contexts/HierarchicalPermissionContext';
 import { MenuItem, MenuContext } from '@/types/menu';
+import { safeUrl } from '@/lib/safeUrl';
 
 interface SidebarProps {
   collapsed?: boolean;
@@ -99,7 +100,7 @@ export default function Sidebar({ collapsed = false, onClose }: SidebarProps) {
                 {sectionItems.map((item) => (
                   <SidebarItem
                     key={item.id}
-                    href={resolveHref(item)}
+                    href={safeUrl(resolveHref(item)) ?? '#'}
                     icon={<MenuIcon icon={item.icon} />}
                     label={item.label}
                     badge={item.badge}

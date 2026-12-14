@@ -7,6 +7,7 @@ import AdminLayout from '@/components/AdminLayout';
 import { useToast } from '@/contexts/ToastContext';
 import { UnionService } from '@/lib/unionService';
 import { Union } from '@/types/hierarchy';
+import { safeUrl } from '@/lib/safeUrl';
 
 interface UnionDetails {
    union: Union;
@@ -242,7 +243,7 @@ export default function UnionDetailPage() {
                               <div className="lx-dl-row">
                                  <dt>By world&#8209;wide web</dt>
                                  <dd>
-                                    <a href={union.contact.website} target="_blank" rel="noopener noreferrer" className="lx-link">
+                                    <a href={safeUrl(union.contact.website)} target="_blank" rel="noopener noreferrer" className="lx-link">
                                        {union.contact.website.replace(/^https?:\/\//, '')}
                                        <span className="lx-ext">&nearr;</span>
                                     </a>

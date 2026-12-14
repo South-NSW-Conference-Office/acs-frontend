@@ -7,6 +7,7 @@ import AdminLayout from '@/components/AdminLayout';
 import { useToast } from '@/contexts/ToastContext';
 import { usePermissions } from '@/contexts/HierarchicalPermissionContext';
 import { serviceManagement } from '@/lib/serviceManagement';
+import { safeUrl } from '@/lib/safeUrl';
 
 interface ServiceDetails {
    service: {
@@ -413,7 +414,7 @@ export default function ServiceDetailPage() {
                            <div className="lx-dl-row">
                               <dt>By world&#8209;wide web</dt>
                               <dd>
-                                 <a href={service.contactInfo.website} target="_blank" rel="noopener noreferrer" className="lx-link">
+                                 <a href={safeUrl(service.contactInfo.website)} target="_blank" rel="noopener noreferrer" className="lx-link">
                                     {service.contactInfo.website.replace(/^https?:\/\//, '')}
                                     <span className="lx-ext">&nearr;</span>
                                  </a>
