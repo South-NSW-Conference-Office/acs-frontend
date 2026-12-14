@@ -48,7 +48,12 @@ on every PR.
 | The types check | `npm run typecheck` |
 | Test files are never gitignored | `node lint/checks.mjs tests-tracked` |
 | A deploy never cancels a running deploy | `node lint/checks.mjs deploy-never-cancels` |
-| Guards and CI tests hold no secrets or write access | `node lint/checks.mjs ci-runner-safe` |
+| Guards and CI tests hold no secrets (in any syntax), credential variables or write access | `node lint/checks.mjs ci-runner-safe` |
+| A job that publishes or deploys production runs only from `main` | `node lint/checks.mjs production-from-main` |
+| Third-party actions are pinned to a commit, with the tag in a comment | `node lint/checks.mjs actions-pinned` |
+| A Dockerfile copies `package-lock.json` and installs with `npm ci` | `node lint/checks.mjs dockerfile-uses-lock` |
+| No tracked file holds a database or mail password | `node lint/checks.mjs no-inline-passwords` |
+| The release bot merges only a release PR it opened, from this repo, whose head is on `staging` | `lint/release-to-main.test.mjs` |
 | Unit tests and the production build pass | `npm test`, `npm run build` (the CI tests check) |
 
 ## CI
