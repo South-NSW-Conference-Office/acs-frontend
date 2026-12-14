@@ -43,6 +43,7 @@ on every PR.
 | A failed response's error is read with `readErrorMessage` (`src/lib/errorMessage.ts`) | `acs/error-body-parsed-safely` |
 | The user, role and team-member screens show the API's refusal message, never a fixed text | `acs/refusal-message-shown` |
 | A fetch's reply is kept and its `ok` checked | `acs/fetch-reply-checked` |
+| A token or password goes in the request body, never in a fetch URL | `acs/secret-not-in-api-url` |
 | A page calls `useSearchParams()` only inside `<Suspense>` | `acs/search-params-in-suspense` |
 | Permission checks go through `grants()` / `hasFullAccess()` in `src/lib/permissions.ts`, which match the API | `acs/permission-check-via-grants`, `src/lib/permissions.test.ts` |
 | The types check | `npm run typecheck` |
