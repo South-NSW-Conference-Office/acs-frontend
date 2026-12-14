@@ -246,3 +246,23 @@ tester.run("fetch-reply-checked", plugin.rules["fetch-reply-checked"], {
     },
   ],
 });
+
+tester.run("secret-not-in-api-url", plugin.rules["secret-not-in-api-url"], {
+  valid: [
+    // src/app/verify-email/page.tsx after fix/owasp-auth.
+    "fetch(`${API_BASE_URL}/api/auth/check-verification-token`, { method: 'POST', body: JSON.stringify({ token }) });",
+    "fetch(`${API_BASE_URL}/api/users/${userId}/roles`);",
+    "fetch(`${API_BASE_URL}/api/teams/${team.id}`);",
+  ],
+  invalid: [
+    // src/app/verify-email/page.tsx before: the invitation token in the path.
+    {
+      code: "fetch(`${API_BASE_URL}/api/auth/check-verification-token/${verificationToken}`, { method: 'GET' });",
+      errors: [{ messageId: "url" }],
+    },
+    {
+      code: "fetch(`${API_BASE_URL}/api/auth/reset?token=${params.resetToken}`);",
+      errors: [{ messageId: "url" }],
+    },
+  ],
+});

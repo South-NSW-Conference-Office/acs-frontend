@@ -259,6 +259,41 @@ export const fetchReplyChecked = {
   },
 };
 
+// The invitation page asked GET /api/auth/check-verification-token/${token}. The API
+// logged every request path, so each invitation token sat in its log and whoever read
+// it set the invited admin's password. A secret goes in the request body.
+const SECRET_NAME = /token|secret|password/i;
+const namesSecret = (node) => {
+  if (node.type === "Identifier") return SECRET_NAME.test(node.name);
+  if (node.type === "MemberExpression") return SECRET_NAME.test(String(propertyName(node) ?? ""));
+  return false;
+};
+
+export const secretNotInApiUrl = {
+  meta: {
+    type: "problem",
+    docs: doc("pending (fix/owasp-auth)", "A secret travels in the request body, never in a fetch URL."),
+    messages: {
+      url: "`{{name}}` is put in the URL, and the API logs URLs: an invitation token reached the log this way. Send it in the body: `fetch(url, { method: 'POST', body: JSON.stringify({ token }) })`.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (node.callee.type !== "Identifier" || node.callee.name !== "fetch") return;
+        const url = node.arguments[0];
+        if (url?.type !== "TemplateLiteral") return;
+        for (const expression of url.expressions) {
+          if (namesSecret(expression)) {
+            context.report({ node: expression, messageId: "url", data: { name: context.sourceCode.getText(expression) } });
+          }
+        }
+      },
+    };
+  },
+};
+
 const rules = {
   "api-base-from-config": apiBaseFromConfig,
   "error-body-parsed-safely": errorBodyParsedSafely,
@@ -267,6 +302,7 @@ const rules = {
   "permission-key-via-parser": permissionKeyViaParser,
   "refusal-message-shown": refusalMessageShown,
   "fetch-reply-checked": fetchReplyChecked,
+  "secret-not-in-api-url": secretNotInApiUrl,
 };
 
 export const plugin = { meta: { name: "eslint-plugin-acs", version: "1.0.0" }, rules };
