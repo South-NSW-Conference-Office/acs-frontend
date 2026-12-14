@@ -246,3 +246,48 @@ tester.run("fetch-reply-checked", plugin.rules["fetch-reply-checked"], {
     },
   ],
 });
+
+tester.run("secret-not-in-api-url", plugin.rules["secret-not-in-api-url"], {
+  valid: [
+    // src/app/verify-email/page.tsx after fix/owasp-auth.
+    "fetch(`${API_BASE_URL}/api/auth/check-verification-token`, { method: 'POST', body: JSON.stringify({ token }) });",
+    "fetch(`${API_BASE_URL}/api/users/${userId}/roles`);",
+    "fetch(`${API_BASE_URL}/api/teams/${team.id}`);",
+  ],
+  invalid: [
+    // src/app/verify-email/page.tsx before: the invitation token in the path.
+    {
+      code: "fetch(`${API_BASE_URL}/api/auth/check-verification-token/${verificationToken}`, { method: 'GET' });",
+      errors: [{ messageId: "url" }],
+    },
+    {
+      code: "fetch(`${API_BASE_URL}/api/auth/reset?token=${params.resetToken}`);",
+      errors: [{ messageId: "url" }],
+    },
+  ],
+});
+
+tester.run("links-use-safe-url", plugin.rules["links-use-safe-url"], {
+  valid: [
+    // src/app/services/[id]/page.tsx after fix/owasp-links.
+    `const A = ({ service }) => <a href={safeUrl(service.contactInfo.website)} target="_blank">{service.contactInfo.website}</a>;`,
+    "const A = ({ mapSrc }) => <iframe src={safeUrl(mapSrc)} title='Map' />;",
+    "const A = ({ c }) => <><a href={`mailto:${c.email}`}>{c.email}</a><a href={`tel:${c.phone}`}>{c.phone}</a></>;",
+    "const A = ({ id }) => <a href={`/churches/${id}`}>Open</a>;",
+    "const A = () => <a href='/dashboard'>Home</a>;",
+    "const A = ({ href }) => <Link href={safeUrl(href) ?? '#'}>Open</Link>;",
+    "const A = ({ url }) => <a href={url && safeUrl(url)}>Open</a>;",
+    "const A = ({ img }) => <img src={img.url} alt='' />;",
+  ],
+  invalid: [
+    // src/app/services/[id]/page.tsx before: a stored "javascript:..." website became the href.
+    {
+      code: `const A = ({ service }) => <a href={service.contactInfo.website} target="_blank">{service.contactInfo.website}</a>;`,
+      errors: [{ messageId: "useSafeUrl" }],
+    },
+    { code: "const A = ({ href }) => <Link href={href}>Open</Link>;", errors: [{ messageId: "useSafeUrl" }] },
+    { code: "const A = ({ mapSrc }) => <iframe src={mapSrc} title='Map' />;", errors: [{ messageId: "useSafeUrl" }] },
+    { code: "const A = ({ base }) => <a href={`${base}/x`}>Open</a>;", errors: [{ messageId: "useSafeUrl" }] },
+    { code: "const A = ({ url }) => <a href={url ?? '#'}>Open</a>;", errors: [{ messageId: "useSafeUrl" }] },
+  ],
+});

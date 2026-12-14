@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ReactNode } from 'react';
+import { safeUrl } from '@/lib/safeUrl';
 
 interface SidebarItemProps {
   href: string;
@@ -19,7 +20,7 @@ export default function SidebarItem({ href, icon, label, badge, onClick, collaps
 
   return (
     <Link
-      href={href}
+      href={safeUrl(href) ?? '#'}
       onClick={onClick}
       title={collapsed ? label : undefined}
       className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 group ${

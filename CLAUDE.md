@@ -43,12 +43,19 @@ on every PR.
 | A failed response's error is read with `readErrorMessage` (`src/lib/errorMessage.ts`) | `acs/error-body-parsed-safely` |
 | The user, role and team-member screens show the API's refusal message, never a fixed text | `acs/refusal-message-shown` |
 | A fetch's reply is kept and its `ok` checked | `acs/fetch-reply-checked` |
+| A token or password goes in the request body, never in a fetch URL | `acs/secret-not-in-api-url` |
 | A page calls `useSearchParams()` only inside `<Suspense>` | `acs/search-params-in-suspense` |
 | Permission checks go through `grants()` / `hasFullAccess()` in `src/lib/permissions.ts`, which match the API | `acs/permission-check-via-grants`, `src/lib/permissions.test.ts` |
 | The types check | `npm run typecheck` |
 | Test files are never gitignored | `node lint/checks.mjs tests-tracked` |
 | A deploy never cancels a running deploy | `node lint/checks.mjs deploy-never-cancels` |
-| Guards and CI tests hold no secrets or write access | `node lint/checks.mjs ci-runner-safe` |
+| Guards and CI tests hold no secrets (in any syntax), credential variables or write access | `node lint/checks.mjs ci-runner-safe` |
+| A job that publishes or deploys production runs only from `main` | `node lint/checks.mjs production-from-main` |
+| Third-party actions are pinned to a commit, with the tag in a comment | `node lint/checks.mjs actions-pinned` |
+| A Dockerfile copies `package-lock.json` and installs with `npm ci` | `node lint/checks.mjs dockerfile-uses-lock` |
+| No tracked file holds a database or mail password | `node lint/checks.mjs no-inline-passwords` |
+| No workflow reads a credential from a variable (variables are printed in the public run log) | `node lint/checks.mjs no-credential-vars` |
+| The release bot merges only a release PR it opened, from this repo, whose head is on `staging` | `lint/release-to-main.test.mjs` |
 | Unit tests and the production build pass | `npm test`, `npm run build` (the CI tests check) |
 
 ## CI
